@@ -1,0 +1,379 @@
+import type { LiveState, ChatHistory } from '~/domain/interfaces/chat.interface';
+import type { TermView, TextPatch } from '~/domain/interfaces/frame.interface';
+import type { PairedHost, PairingOffer, DeviceIdentity } from '~/domain/interfaces/host.interface';
+
+import { ConnectionStatus } from '~/domain/enums/connection.enum';
+import { utf8Decode, utf8Encode, fromBase64, toBase64, concatBytes, toArrayBuffer } from '~/adapter/codec/byte.codec';
+import { lanEndpoint, relayEndpoint } from '~/adapter/transport/relay.endpoint';
+import { randomNonce, SecureChannel, deriveSessionKey } from '~/adapter/transport/secure.channel';
+
+const PROTOCOL_VERSION = 1;
+const KIND_JSON = 0;
+const KIND_FRAME = 1;
+const LAN_TIMEOUT_MS = 3000;
+const RELAY_TIMEOUT_MS = 10000;
+const REQUEST_TIMEOUT_MS = 10000;
+const RETRY_BASE_MS = 1000;
+const RETRY_MAX_MS = 10000;
+
+type Json = Record<string, unknown>;
+type StatusListener = (status: ConnectionStatus) => void;
+
+export interface TermWatcher {
+  onFrame: (frame: Uint8Array) => void;
+  onText: (patch: TextPatch) => void;
+}
+
+interface TermWatch {
+  view: TermView;
+  watcher: TermWatcher;
+}
+
+export interface ChatWatcher {
+  onError: (error: Error) => void;
+  onLive: (live: LiveState) => void;
+  onHistory: (history: ChatHistory) => void;
+}
+
+interface ChatWatch {
+  watcher: ChatWatcher;
+  cursor: { sessionId?: string; offset?: number };
+}
+
+interface Pending {
+  timer: ReturnType<typeof setTimeout>;
+  reject: (error: Error) => void;
+  resolve: (value: unknown) => void;
+}
+
+interface Session {
+  ws: WebSocket;
+  welcome: Json;
+  channel: SecureChannel;
+}
+
+export class DeniedError extends Error {}
+
+class MessageQueue {
+  private items: unknown[] = [];
+  private waiters: ((value: unknown) => void)[] = [];
+
+  push(item: unknown) {
+    const waiter = this.waiters.shift();
+    if (waiter) waiter(item);
+    else this.items.push(item);
+  }
+
+  next(): Promise<unknown> {
+    if (this.items.length > 0) return Promise.resolve(this.items.shift());
+    return new Promise((resolve) => this.waiters.push(resolve));
+  }
+}
+
+const withTimeout = <T>(task: Promise<T>, ms: number, label: string): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    task.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+
+const jsonEnvelope = (value: Json): Uint8Array =>
+  concatBytes(Uint8Array.of(KIND_JSON), utf8Encode(JSON.stringify(value)));
+
+const readJson = (plain: Uint8Array | null): Json | null =>
+  plain && plain[0] === KIND_JSON ? (JSON.parse(utf8Decode(plain.subarray(1))) as Json) : null;
+
+const toBytes = (data: unknown): Uint8Array | null => (data instanceof ArrayBuffer ? new Uint8Array(data) : null);
+
+const handshake = async (endpoint: string, identity: DeviceIdentity, serverKey: string, intro: Json): Promise<Session> => {
+  const ws = new WebSocket(endpoint);
+  ws.binaryType = 'arraybuffer';
+  const queue = new MessageQueue();
+  ws.onmessage = (event) => queue.push(event.data);
+  ws.onclose = () => queue.push(null);
+  ws.onerror = () => queue.push(null);
+
+  const run = async (): Promise<Session> => {
+    await new Promise<void>((resolve, reject) => {
+      ws.onopen = () => resolve();
+      ws.onerror = () => reject(new Error(`cannot reach ${endpoint}`));
+    });
+    ws.onerror = () => queue.push(null);
+    const clientNonce = randomNonce();
+    ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, pk: toBase64(identity.publicKey), n: toBase64(clientNonce) }));
+    const helloRaw = await queue.next();
+    if (typeof helloRaw !== 'string') throw new Error('connection closed during handshake');
+    const hello = JSON.parse(helloRaw) as { t?: string; pk?: string; n?: string };
+    if (hello.t !== 'hello' || !hello.n) throw new Error('unexpected handshake reply');
+    if (hello.pk !== serverKey) throw new Error('host key changed, pair again');
+    const key = deriveSessionKey(identity, fromBase64(serverKey), { client: clientNonce, server: fromBase64(hello.n) });
+    const channel = new SecureChannel(key);
+    ws.send(toArrayBuffer(channel.seal(jsonEnvelope(intro))));
+    const sealed = toBytes(await queue.next());
+    const welcome = sealed ? readJson(channel.open(sealed)) : null;
+    if (welcome?.t === 'denied') throw new DeniedError('this phone is not paired with the host');
+    if (welcome?.t !== 'welcome') throw new Error('handshake failed');
+    return { ws, channel, welcome };
+  };
+
+  const timeoutMs = endpoint.startsWith('wss://') ? RELAY_TIMEOUT_MS : LAN_TIMEOUT_MS;
+  try {
+    return await withTimeout(run(), timeoutMs, `connect ${endpoint}`);
+  } catch (error) {
+    ws.close();
+    throw error;
+  }
+};
+
+export const pairWithOffer = async (
+  offer: PairingOffer,
+  identity: DeviceIdentity,
+  deviceName: string
+): Promise<Omit<PairedHost, 'id'>> => {
+  let lastError: unknown = new Error('no addresses');
+  for (const address of offer.addresses) {
+    try {
+      const intro = { t: 'pair', code: offer.code, name: deviceName };
+      const session = await handshake(lanEndpoint(address), identity, offer.serverKey, intro);
+      session.ws.close();
+      return {
+        pairedAt: Date.now(),
+        serverKey: offer.serverKey,
+        deviceId: String(session.welcome.deviceId),
+        name: String(session.welcome.host ?? offer.name),
+        addresses: [address, ...offer.addresses.filter((a) => a !== address)]
+      };
+    } catch (error) {
+      if (error instanceof DeniedError) throw new DeniedError('pairing code expired or already used');
+      lastError = error;
+    }
+  }
+  throw lastError;
+};
+
+export class PanoramaClient {
+  private session: Session | null = null;
+  private nextId = 1;
+  private retryMs = RETRY_BASE_MS;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private running = false;
+  private relayed = false;
+  private pushToken: string | null = null;
+  private status: ConnectionStatus = ConnectionStatus.Idle;
+  private readonly pending = new Map<number, Pending>();
+  private readonly statusListeners = new Set<StatusListener>();
+  private readonly termWatches = new Map<string, TermWatch>();
+  private readonly chatWatches = new Map<string, ChatWatch>();
+
+  constructor(
+    private host: PairedHost,
+    private readonly identity: DeviceIdentity
+  ) {}
+
+  getStatus(): ConnectionStatus {
+    return this.status;
+  }
+
+  start() {
+    if (this.running) return;
+    this.running = true;
+    void this.connect();
+  }
+
+  stop() {
+    this.running = false;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.session?.ws.close();
+    this.session = null;
+    this.setStatus(ConnectionStatus.Idle);
+  }
+
+  reconnectNow() {
+    if (!this.running || this.status === ConnectionStatus.Ready || this.status === ConnectionStatus.Connecting) return;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryMs = RETRY_BASE_MS;
+    void this.connect();
+  }
+
+  onStatus(listener: StatusListener): () => void {
+    this.statusListeners.add(listener);
+    listener(this.status);
+    return () => this.statusListeners.delete(listener);
+  }
+
+  request<T>(method: string, params: Json = {}): Promise<T> {
+    const session = this.session;
+    if (!session) return Promise.reject(new Error('not connected'));
+    const id = this.nextId++;
+    session.ws.send(toArrayBuffer(session.channel.seal(jsonEnvelope({ t: 'req', id, m: method, p: params }))));
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`${method} timed out`));
+      }, REQUEST_TIMEOUT_MS);
+      this.pending.set(id, { timer, reject, resolve: resolve as (value: unknown) => void });
+    });
+  }
+
+  setPushToken(token: string) {
+    this.pushToken = token;
+    if (this.session) this.registerPush();
+  }
+
+  private registerPush() {
+    if (!this.pushToken) return;
+    this.request('push.register', { token: this.pushToken }).catch((error: Error) =>
+      console.warn(`push.register failed: ${error.message}`)
+    );
+  }
+
+  watchTerm(tileId: string, view: TermView, watcher: TermWatcher): () => void {
+    const watch: TermWatch = { view, watcher };
+    this.termWatches.set(tileId, watch);
+    if (this.session) this.subscribeTerm(tileId, watch);
+    return () => {
+      if (this.termWatches.get(tileId) !== watch) return;
+      this.termWatches.delete(tileId);
+      if (this.session) void this.request('term.unsubscribe', { tileId }).catch(() => undefined);
+    };
+  }
+
+  private subscribeTerm(tileId: string, watch: TermWatch) {
+    void this.request('term.subscribe', { tileId, view: watch.view }).catch(() => undefined);
+  }
+
+  watchChat(tileId: string, watcher: ChatWatcher): () => void {
+    const watch: ChatWatch = { watcher, cursor: {} };
+    this.chatWatches.set(tileId, watch);
+    if (this.session) this.subscribeChat(tileId, watch);
+    return () => {
+      if (this.chatWatches.get(tileId) !== watch) return;
+      this.chatWatches.delete(tileId);
+      if (this.session) void this.request('chat.unsubscribe', { tileId }).catch(() => undefined);
+    };
+  }
+
+  private subscribeChat(tileId: string, watch: ChatWatch) {
+    this.request<ChatHistory>('chat.subscribe', { tileId, ...watch.cursor })
+      .then((history) => this.deliverChat(tileId, history))
+      .catch((error: Error) => watch.watcher.onError(error));
+  }
+
+  private deliverChat(tileId: string, history: ChatHistory) {
+    const watch = this.chatWatches.get(tileId);
+    if (!watch) return;
+    watch.cursor = { sessionId: history.sessionId, offset: history.offset };
+    watch.watcher.onHistory(history);
+  }
+
+  private setStatus(status: ConnectionStatus) {
+    this.status = status;
+    for (const listener of this.statusListeners) listener(status);
+  }
+
+  isRelayed(): boolean {
+    return this.relayed;
+  }
+
+  private async connect() {
+    this.setStatus(ConnectionStatus.Connecting);
+    const relay = relayEndpoint(this.host.serverKey);
+    const endpoints = [...this.host.addresses.map(lanEndpoint), relay];
+    for (const [index, endpoint] of endpoints.entries()) {
+      if (!this.running) return;
+      try {
+        const session = await handshake(endpoint, this.identity, this.host.serverKey, { t: 'auth' });
+        if (!this.running) {
+          session.ws.close();
+          return;
+        }
+        this.relayed = endpoint === relay;
+        if (!this.relayed) this.preferAddress(this.host.addresses[index]);
+        this.attach(session);
+        return;
+      } catch (error) {
+        if (error instanceof DeniedError) {
+          this.running = false;
+          this.setStatus(ConnectionStatus.Denied);
+          return;
+        }
+      }
+    }
+    this.setStatus(ConnectionStatus.Offline);
+    this.scheduleRetry();
+  }
+
+  private preferAddress(address: string) {
+    this.host = { ...this.host, addresses: [address, ...this.host.addresses.filter((a) => a !== address)] };
+  }
+
+  private scheduleRetry() {
+    if (!this.running) return;
+    this.retryTimer = setTimeout(() => void this.connect(), this.retryMs);
+    this.retryMs = Math.min(this.retryMs * 2, RETRY_MAX_MS);
+  }
+
+  private attach(session: Session) {
+    this.session = session;
+    this.retryMs = RETRY_BASE_MS;
+    session.ws.onmessage = (event) => this.receive(session, event.data);
+    session.ws.onclose = () => this.detach(session);
+    session.ws.onerror = () => session.ws.close();
+    this.setStatus(ConnectionStatus.Ready);
+    this.registerPush();
+    for (const [tileId, watch] of this.termWatches) this.subscribeTerm(tileId, watch);
+    for (const [tileId, watch] of this.chatWatches) this.subscribeChat(tileId, watch);
+  }
+
+  private detach(session: Session) {
+    if (this.session !== session) return;
+    this.session = null;
+    for (const [id, pending] of this.pending) {
+      clearTimeout(pending.timer);
+      pending.reject(new Error('connection lost'));
+      this.pending.delete(id);
+    }
+    if (!this.running) return;
+    this.setStatus(ConnectionStatus.Offline);
+    this.scheduleRetry();
+  }
+
+  private receive(session: Session, data: unknown) {
+    const sealed = toBytes(data);
+    const plain = sealed ? session.channel.open(sealed) : null;
+    if (!plain) {
+      session.ws.close();
+      return;
+    }
+    if (plain[0] === KIND_FRAME) {
+      this.dispatchFrame(plain);
+      return;
+    }
+    const msg = readJson(plain);
+    if (msg?.t === 'evt' && msg.e === 'chat') {
+      this.deliverChat(String(msg.tileId), msg.r as ChatHistory);
+      return;
+    }
+    if (msg?.t === 'evt' && msg.e === 'text') {
+      this.termWatches.get(String(msg.tileId))?.watcher.onText(msg.r as TextPatch);
+      return;
+    }
+    if (msg?.t === 'evt' && msg.e === 'live') {
+      this.chatWatches.get(String(msg.tileId))?.watcher.onLive(msg.r as LiveState);
+      return;
+    }
+    if (msg?.t !== 'res') return;
+    const pending = this.pending.get(Number(msg.id));
+    if (!pending) return;
+    this.pending.delete(Number(msg.id));
+    clearTimeout(pending.timer);
+    if (msg.ok) pending.resolve(msg.r);
+    else pending.reject(new Error(String(msg.err ?? 'request failed')));
+  }
+
+  private dispatchFrame(plain: Uint8Array) {
+    const idLen = plain[1] | (plain[2] << 8);
+    const tileId = utf8Decode(plain.subarray(3, 3 + idLen));
+    const frame = plain.subarray(3 + idLen);
+    this.termWatches.get(tileId)?.watcher.onFrame(frame);
+  }
+}

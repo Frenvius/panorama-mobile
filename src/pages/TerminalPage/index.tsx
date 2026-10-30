@@ -1,0 +1,125 @@
+import type { TileKind } from '~/domain/interfaces/tile.interface';
+import type { TermView } from '~/domain/interfaces/frame.interface';
+import type { ToolbarAction } from '~/components/Terminal/TileToolbar';
+
+import React from 'react';
+import { View, Text } from 'react-native';
+import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import pageStyles from '~/styles/page.styles';
+import KeyBar from '~/components/Terminal/KeyBar';
+import IconButton from '~/components/commons/IconButton';
+import TileToolbar from '~/components/Terminal/TileToolbar';
+import AgentChat from '~/components/Chat/AgentChat';
+import Composer from '~/components/Terminal/Composer';
+import StatusDot from '~/components/commons/StatusDot';
+import TerminalView from '~/components/Terminal/TerminalView';
+import { useHostClient } from '~/usecase/hooks/useHostClient';
+import { useAttachments } from '~/usecase/hooks/useAttachments';
+import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
+import { useForegroundTile } from '~/usecase/hooks/useForegroundTile';
+
+import styles from './styles';
+
+type TerminalParams = { host: string; tile: string; title: string; agent: string; kind?: TileKind };
+
+const CHAT_AGENT = 'claude';
+
+const TerminalPage = () => {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
+  const { host, tile, title, agent, kind = 'terminal' } = useLocalSearchParams<TerminalParams>();
+  const { client, status } = useHostClient(host);
+  const chatAvailable = agent === CHAT_AGENT;
+  const interactive = kind === 'terminal';
+  const [showChat, setShowChat] = React.useState(chatAvailable);
+  const [view, setView] = React.useState<TermView>(agent ? 'grid' : 'text');
+  const [error, setError] = React.useState<string | null>(null);
+  const [toolbarOpen, setToolbarOpen] = React.useState(false);
+  const { images, error: attachError, add, remove, clear: clearAttachments, upload } = useAttachments(client, tile);
+  useForegroundTile(tile);
+
+  const sendKey = React.useCallback(
+    (seq: string) => {
+      client?.request('term.input', { tileId: tile, data: seq }).catch((e: unknown) => setError(String(e)));
+    },
+    [client, tile]
+  );
+
+  const submit = React.useCallback(
+    async (text: string): Promise<boolean> => {
+      if (!client) return false;
+      try {
+        if (agent) {
+          const images = await upload();
+          await client.request('agent.send', { tileId: tile, text, images });
+          clearAttachments();
+        } else {
+          await client.request('term.input', { tileId: tile, data: `${text}\r` });
+        }
+        setError(null);
+        return true;
+      } catch (e) {
+        setError(String(e));
+        return false;
+      }
+    },
+    [client, tile, agent, upload, clearAttachments]
+  );
+
+  const toggleView = () => setShowChat((current) => !current);
+  const openTerminal = () => setShowChat(false);
+  const toggleLayout = () => setView((current) => (current === 'text' ? 'grid' : 'text'));
+  const openRun = () => router.push({ pathname: '/run', params: { host, tile, title } });
+  const openGit = () => router.push({ pathname: '/git', params: { host, tile, title } });
+  const openFiles = () => router.push({ pathname: '/files', params: { host, tile, title } });
+
+  const toggleToolbar = () => setToolbarOpen((current) => !current);
+
+  const actions: ToolbarAction[] = [
+    chatAvailable && { icon: showChat ? 'terminal' : 'message-square', label: showChat ? 'Terminal' : 'Chat', onPress: toggleView },
+    !agent && { icon: view === 'text' ? 'grid' : 'align-left', label: view === 'text' ? 'Grid' : 'Text', onPress: toggleLayout },
+    interactive && { icon: 'play', label: 'Run', onPress: openRun },
+    interactive && { icon: 'git-branch', label: 'Git', onPress: openGit },
+    interactive && { icon: 'folder', label: 'Files', onPress: openFiles }
+  ].filter((action): action is ToolbarAction => Boolean(action));
+
+  const renderHeaderRight = () => (
+    <View style={styles.headerRight}>
+      <StatusDot status={status} />
+      {actions.length > 0 && (
+        <IconButton
+          icon={toolbarOpen ? 'chevron-up' : 'chevron-down'}
+          label={toolbarOpen ? 'Hide tools' : 'Show tools'}
+          active={toolbarOpen}
+          onPress={toggleToolbar}
+        />
+      )}
+    </View>
+  );
+
+  return (
+    <View style={[pageStyles.screen, { paddingBottom: Math.max(insets.bottom, keyboardInset) }]}>
+      <Stack.Screen options={{ title: title || 'Terminal', headerRight: renderHeaderRight }} />
+      {toolbarOpen && <TileToolbar actions={actions} />}
+      {showChat ? (
+        <AgentChat client={client} tileId={tile} onKey={sendKey} onOpenTerminal={openTerminal} />
+      ) : (
+        <TerminalView client={client} tileId={tile} view={view} />
+      )}
+      {(error ?? attachError) && <Text style={pageStyles.error}>{error ?? attachError}</Text>}
+      {interactive && <KeyBar onKey={sendKey} />}
+      {interactive && (
+        <Composer
+          onSubmit={submit}
+          placeholder={agent ? `Message ${agent}` : 'Type a command'}
+          attachments={chatAvailable ? { images, onAdd: add, onRemove: remove } : undefined}
+        />
+      )}
+    </View>
+  );
+};
+
+export default TerminalPage;

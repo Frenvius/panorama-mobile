@@ -1,0 +1,21 @@
+export const KEYS = [
+  { label: 'Esc', seq: '\x1b' },
+  { label: 'Tab', seq: '\t' },
+  { label: 'S-Tab', seq: '\x1b[Z' },
+  { label: '↑', seq: '\x1b[A' },
+  { label: '↓', seq: '\x1b[B' },
+  { label: '←', seq: '\x1b[D' },
+  { label: '→', seq: '\x1b[C' },
+  { label: '^C', seq: '\x03' },
+  { label: 'Enter', seq: '\r' },
+  { label: '^D', seq: '\x04' },
+  { label: '^Z', seq: '\x1a' },
+  { label: '^L', seq: '\x0c' },
+  { label: '^R', seq: '\x12' },
+  { label: '^U', seq: '\x15' },
+  { label: 'Home', seq: '\x1b[H' },
+  { label: 'End', seq: '\x1b[F' },
+  { label: 'PgUp', seq: '\x1b[5~' },
+  { label: 'PgDn', seq: '\x1b[6~' },
+  { label: 'Del', seq: '\x1b[3~' }
+] as const;
