@@ -16,10 +16,49 @@ export interface LiveState {
   phase: LivePhase;
 }
 
-export interface PermissionPrompt {
+export interface ToolPrompt {
+  id: string;
+  kind: 'tool';
   tool: string;
   summary: string;
+  always: string | null;
 }
+
+export interface QuestionOption {
+  label: string;
+  description?: string;
+}
+
+export interface PromptQuestion {
+  header?: string;
+  question: string;
+  multiSelect: boolean;
+  options: QuestionOption[];
+}
+
+export interface QuestionPrompt {
+  id: string;
+  tool: string;
+  kind: 'question';
+  questions: PromptQuestion[];
+}
+
+export interface PlanPrompt {
+  id: string;
+  plan: string;
+  tool: string;
+  kind: 'plan';
+}
+
+export type AgentPrompt = ToolPrompt | QuestionPrompt | PlanPrompt;
+
+export type PlanMode = 'auto' | 'acceptEdits' | 'default';
+
+export type PromptAnswer =
+  | { action: 'allow' | 'always' | 'deny' }
+  | { answers: Record<string, string> }
+  | { action: 'approve'; mode: PlanMode }
+  | { action: 'revise'; feedback: string };
 
 export interface ChatHistory {
   reset: boolean;
@@ -28,7 +67,7 @@ export interface ChatHistory {
   sessionId: string;
   live?: LiveState | null;
   status: AgentStatus | null;
-  prompt?: PermissionPrompt | null;
+  prompt?: Partial<AgentPrompt> | null;
 }
 
 export type ToolState = 'running' | 'ok' | 'error';

@@ -3,6 +3,7 @@ import type { PairedHost } from '~/domain/interfaces/host.interface';
 import React from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { View, Text, Alert, FlatList, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import pageStyles from '~/styles/page.styles';
 import HostRow from '~/components/Hosts/HostRow';
@@ -11,6 +12,7 @@ import { usePushRouting } from '~/usecase/hooks/usePushRouting';
 
 const HostsPage = () => {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { hosts, removeHost } = useHosts();
   usePushRouting();
 
@@ -32,7 +34,7 @@ const HostsPage = () => {
   );
 
   return (
-    <View style={pageStyles.screen}>
+    <View style={[pageStyles.screen, { paddingBottom: insets.bottom }]}>
       <Stack.Screen options={{ title: 'Panorama', headerRight: renderHeaderRight }} />
       {hosts.length === 0 ? (
         <View style={pageStyles.centered}>

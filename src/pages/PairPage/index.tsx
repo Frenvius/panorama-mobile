@@ -5,6 +5,7 @@ import type { PairingParams } from '~/usecase/util/pairingUtils';
 import React from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Text, Pressable, TextInput, ActivityIndicator } from 'react-native';
 
 import pageStyles from '~/styles/page.styles';
@@ -16,6 +17,7 @@ import styles from './styles';
 
 const PairPage = () => {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<PairingParams>();
   const { pair, ready } = useHosts();
   const [permission, requestPermission] = useCameraPermissions();
@@ -58,7 +60,7 @@ const PairPage = () => {
   const allowCamera = () => void requestPermission();
 
   return (
-    <View style={pageStyles.screen}>
+    <View style={[pageStyles.screen, { paddingBottom: insets.bottom }]}>
       <Stack.Screen options={{ title: 'Pair a computer' }} />
       {pairing ? (
         <View style={pageStyles.centered}>

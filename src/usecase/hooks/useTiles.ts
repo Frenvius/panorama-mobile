@@ -10,26 +10,29 @@ const POLL_MS = 3000;
 export const useTiles = (client: PanoramaClient | null, status: ConnectionStatus) => {
   const [tiles, setTiles] = React.useState<RemoteTile[]>([]);
   const [error, setError] = React.useState<string | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  const [refreshing, setRefreshing] = React.useState(false);
 
-  const refresh = React.useCallback(() => {
+  const load = React.useCallback(async () => {
     if (!client || status !== ConnectionStatus.Ready) return;
-    setLoading(true);
-    client
-      .request<RemoteTile[]>('tiles.list')
-      .then((list) => {
-        setError(null);
-        setTiles(list.filter((tile) => tile.kind === 'terminal' || tile.alive));
-      })
-      .catch((e: unknown) => setError(String(e)))
-      .finally(() => setLoading(false));
+    try {
+      const list = await client.request<RemoteTile[]>('tiles.list');
+      setError(null);
+      setTiles(list.filter((tile) => tile.kind === 'terminal' || tile.alive));
+    } catch (e: unknown) {
+      setError(String(e));
+    }
   }, [client, status]);
 
-  React.useEffect(() => {
-    refresh();
-    const timer = setInterval(refresh, POLL_MS);
-    return () => clearInterval(timer);
-  }, [refresh]);
+  const refresh = React.useCallback(() => {
+    setRefreshing(true);
+    void load().finally(() => setRefreshing(false));
+  }, [load]);
 
-  return { tiles, error, loading, refresh };
+  React.useEffect(() => {
+    void load();
+    const timer = setInterval(() => void load(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  return { tiles, error, refreshing, refresh };
 };

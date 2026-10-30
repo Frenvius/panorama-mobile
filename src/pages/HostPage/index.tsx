@@ -3,6 +3,7 @@ import type { RemoteTile } from '~/domain/interfaces/tile.interface';
 import React from 'react';
 import { View, Text, FlatList, RefreshControl } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import pageStyles from '~/styles/page.styles';
 import TileRow from '~/components/Tiles/TileRow';
@@ -28,7 +29,8 @@ const HostPage = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { hosts } = useHosts();
   const { client, status } = useHostClient(id);
-  const { tiles, error, loading, refresh } = useTiles(client, status);
+  const insets = useSafeAreaInsets();
+  const { tiles, error, refreshing, refresh } = useTiles(client, status);
   const host = hosts.find((h) => h.id === id);
   const banner = STATUS_BANNER[status];
 
@@ -44,7 +46,7 @@ const HostPage = () => {
   );
 
   return (
-    <View style={pageStyles.screen}>
+    <View style={[pageStyles.screen, { paddingBottom: insets.bottom }]}>
       <Stack.Screen options={{ title: host?.name ?? 'Computer', headerRight: renderHeaderRight }} />
       {banner && <Text style={pageStyles.banner}>{banner}</Text>}
       {error && <Text style={pageStyles.error}>{error}</Text>}
@@ -53,7 +55,7 @@ const HostPage = () => {
         keyExtractor={(tile) => tile.tileId}
         contentContainerStyle={pageStyles.list}
         renderItem={({ item }) => <TileRow tile={item} onOpen={openTile} />}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={COLORS.accent} />}
         ListEmptyComponent={
           status === ConnectionStatus.Ready ? <Text style={pageStyles.body}>No open terminals.</Text> : undefined
         }

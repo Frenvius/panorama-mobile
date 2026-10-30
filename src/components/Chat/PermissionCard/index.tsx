@@ -1,28 +1,25 @@
-import type { PermissionPrompt } from '~/domain/interfaces/chat.interface';
+import type { ToolPrompt } from '~/domain/interfaces/chat.interface';
+import type { AnswerHandler } from '~/usecase/hooks/usePromptAnswer';
 
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 
-import { AGENT_KEYS } from '~/usecase/util/constants';
+import { usePromptAnswer } from '~/usecase/hooks/usePromptAnswer';
 
 import styles from './styles';
 
 interface PermissionCardProps {
-  prompt: PermissionPrompt;
-  onKey: (seq: string) => void;
+  prompt: ToolPrompt;
+  onAnswer: AnswerHandler;
   onOpenTerminal: () => void;
 }
 
-const PermissionCard = ({ prompt, onKey, onOpenTerminal }: PermissionCardProps) => {
-  const [answered, setAnswered] = React.useState(false);
+const PermissionCard = ({ prompt, onAnswer, onOpenTerminal }: PermissionCardProps) => {
+  const { busy, error, submit } = usePromptAnswer(onAnswer);
 
-  const answer = (seq: string) => {
-    setAnswered(true);
-    onKey(seq);
-  };
-
-  const allow = () => answer(AGENT_KEYS.allow);
-  const deny = () => answer(AGENT_KEYS.deny);
+  const allow = () => submit({ action: 'allow' });
+  const always = () => submit({ action: 'always' });
+  const deny = () => submit({ action: 'deny' });
 
   return (
     <View style={styles.card}>
@@ -33,16 +30,25 @@ const PermissionCard = ({ prompt, onKey, onOpenTerminal }: PermissionCardProps) 
         </Text>
       )}
       <View style={styles.actions}>
-        <Pressable onPress={allow} disabled={answered} style={[styles.button, styles.allow, answered && styles.disabled]}>
+        <Pressable onPress={allow} disabled={busy} style={[styles.button, styles.allow, busy && styles.disabled]}>
           <Text style={styles.allowLabel}>Allow</Text>
         </Pressable>
-        <Pressable onPress={deny} disabled={answered} style={[styles.button, answered && styles.disabled]}>
+        <Pressable onPress={deny} disabled={busy} style={[styles.button, busy && styles.disabled]}>
           <Text style={styles.label}>Deny</Text>
         </Pressable>
         <Pressable onPress={onOpenTerminal} style={styles.button}>
           <Text style={styles.label}>Terminal</Text>
         </Pressable>
       </View>
+      {prompt.always && (
+        <Pressable onPress={always} disabled={busy} style={[styles.always, busy && styles.disabled]}>
+          <Text style={styles.label}>Always allow</Text>
+          <Text numberOfLines={2} style={styles.rule}>
+            {prompt.always}
+          </Text>
+        </Pressable>
+      )}
+      {error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
 };

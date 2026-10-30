@@ -1,5 +1,5 @@
 import type { ListRenderItem } from 'react-native';
-import type { ChatEntry } from '~/domain/interfaces/chat.interface';
+import type { ChatEntry, PromptAnswer } from '~/domain/interfaces/chat.interface';
 import type { PanoramaClient } from '~/adapter/transport/panorama.client';
 
 import React from 'react';
@@ -8,8 +8,8 @@ import { View, Text, FlatList, Pressable, ActivityIndicator } from 'react-native
 import pageStyles from '~/styles/page.styles';
 import ToolLine from '~/components/Chat/ToolLine';
 import LiveBlock from '~/components/Chat/LiveBlock';
+import PromptCard from '~/components/Chat/PromptCard';
 import ChatMessage from '~/components/Chat/ChatMessage';
-import PermissionCard from '~/components/Chat/PermissionCard';
 import { useAgentChat } from '~/usecase/hooks/useAgentChat';
 import { COLORS, AGENT_KEYS } from '~/usecase/util/constants';
 
@@ -28,7 +28,7 @@ const renderEntry: ListRenderItem<ChatEntry> = ({ item }) =>
 const entryKey = (entry: ChatEntry) => entry.id;
 
 const AgentChat = ({ client, tileId, onKey, onOpenTerminal }: AgentChatProps) => {
-  const { entries, live, status, prompt, error, loaded } = useAgentChat(client, tileId);
+  const { entries, live, status, prompt, error, loaded, answer } = useAgentChat(client, tileId);
   const newestFirst = React.useMemo(() => [...entries].reverse(), [entries]);
 
   if (!loaded) {
@@ -40,6 +40,7 @@ const AgentChat = ({ client, tileId, onKey, onOpenTerminal }: AgentChatProps) =>
   }
 
   const interrupt = () => onKey(AGENT_KEYS.interrupt);
+  const answerPrompt = (value: PromptAnswer) => (prompt ? answer(prompt, value) : Promise.resolve());
 
   const renderActivity = () => {
     if (live) return <LiveBlock live={live} />;
@@ -54,10 +55,10 @@ const AgentChat = ({ client, tileId, onKey, onOpenTerminal }: AgentChatProps) =>
   const renderStatus = () => {
     if (status === 'waiting' && prompt) {
       return (
-        <PermissionCard
-          key={`${prompt.tool}:${prompt.summary}`}
+        <PromptCard
+          key={prompt.id || (prompt.kind === 'tool' ? prompt.summary : prompt.tool)}
           prompt={prompt}
-          onKey={onKey}
+          onAnswer={answerPrompt}
           onOpenTerminal={onOpenTerminal}
         />
       );

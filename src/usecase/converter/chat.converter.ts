@@ -1,4 +1,10 @@
-import type { ChatItem, ChatEntry, LiveState } from '~/domain/interfaces/chat.interface';
+import type { ChatItem, ChatEntry, LiveState, AgentPrompt, ChatHistory } from '~/domain/interfaces/chat.interface';
+
+export const toAgentPrompt = (raw: ChatHistory['prompt']): AgentPrompt | null => {
+  if (!raw) return null;
+  if (raw.kind) return raw as AgentPrompt;
+  return { id: '', kind: 'tool', tool: raw.tool ?? 'a tool', summary: 'summary' in raw ? (raw.summary ?? '') : '', always: null };
+};
 
 export const visibleLive = (live: LiveState | null, entries: ChatEntry[]): LiveState | null => {
   if (!live || live.phase === 'idle') return null;

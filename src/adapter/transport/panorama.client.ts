@@ -150,6 +150,39 @@ export const pairWithOffer = async (
   throw lastError;
 };
 
+const exchange = <T>(session: Session, method: string, params: Json): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    session.ws.onmessage = (event) => {
+      const sealed = toBytes(event.data);
+      const msg = sealed ? readJson(session.channel.open(sealed)) : null;
+      if (msg?.t !== 'res' || msg.id !== 1) return;
+      if (msg.ok) resolve(msg.r as T);
+      else reject(new Error(String(msg.err ?? 'request failed')));
+    };
+    session.ws.onclose = () => reject(new Error('connection lost'));
+    session.ws.send(toArrayBuffer(session.channel.seal(jsonEnvelope({ t: 'req', id: 1, m: method, p: params }))));
+  });
+
+export const requestOnce = async <T>(host: PairedHost, identity: DeviceIdentity, method: string, params: Json): Promise<T> => {
+  let lastError: unknown = new Error('no addresses');
+  for (const endpoint of [...host.addresses.map(lanEndpoint), relayEndpoint(host.serverKey)]) {
+    let session: Session;
+    try {
+      session = await handshake(endpoint, identity, host.serverKey, { t: 'auth' });
+    } catch (error) {
+      if (error instanceof DeniedError) throw error;
+      lastError = error;
+      continue;
+    }
+    try {
+      return await withTimeout(exchange<T>(session, method, params), REQUEST_TIMEOUT_MS, method);
+    } finally {
+      session.ws.close();
+    }
+  }
+  throw lastError;
+};
+
 export class PanoramaClient {
   private session: Session | null = null;
   private nextId = 1;

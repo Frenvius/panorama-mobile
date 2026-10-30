@@ -39,6 +39,23 @@ export default StyleSheet.create({
     borderColor: COLORS.ok,
     backgroundColor: COLORS.ok
   },
+  always: {
+    gap: 4,
+    padding: 8,
+    borderWidth: 1,
+    borderRadius: 6,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.raised
+  },
+  rule: {
+    fontSize: 12,
+    color: COLORS.dim,
+    fontFamily: MONO_FONT
+  },
+  error: {
+    fontSize: 13,
+    color: COLORS.error
+  },
   disabled: {
     opacity: 0.4
   },
