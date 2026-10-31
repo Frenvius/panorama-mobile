@@ -4,7 +4,31 @@ import { COLORS } from '~/usecase/util/constants';
 
 const baseName = (path: string | null): string | null => path?.split(/[\\/]/).filter(Boolean).pop() ?? null;
 
-export const tileLabel = (tile: RemoteTile): string => tile.title || baseName(tile.cwd) || tile.tileId;
+const parentPath = (path: string | null): string | null => path?.replace(/[\\/][^\\/]+[\\/]?$/, '') || null;
+
+const isShellPathTitle = (title: string): boolean => /\.(exe|cmd|bat)$/i.test(title) || /^([A-Za-z]:[\\/]|\/|~)/.test(title);
+
+const tileActivityTitle = (tile: RemoteTile): string | null =>
+  tile.title && !isShellPathTitle(tile.title) ? tile.title.trim() : null;
+
+export const tileLabel = (tile: RemoteTile): string => {
+  if (tile.kind !== 'terminal') return tileActivityTitle(tile) || baseName(tile.cwd) || tile.tileId;
+  return baseName(tile.cwd) || tileActivityTitle(tile) || tile.tileId;
+};
+
+export const tileActivity = (tile: RemoteTile): string | null => {
+  const activity = tileActivityTitle(tile);
+  return activity && activity !== tileLabel(tile) ? activity : null;
+};
+
+export const tileLocation = (tile: RemoteTile): string | null => parentPath(tile.cwd)?.replace(/\\/g, '/') ?? null;
+
+export const tileStatusBadge = (tile: RemoteTile): { label: string; color: string } | null => {
+  if (!tile.alive) return { label: 'Exited', color: COLORS.dim };
+  if (tile.status === 'waiting') return { label: 'Needs you', color: COLORS.warn };
+  if (tile.status === 'busy') return { label: 'Working', color: COLORS.accent };
+  return null;
+};
 
 export const tileMeta = (tile: RemoteTile): string => [tile.agent, tile.model, tile.branch].filter(Boolean).join(' · ');
 

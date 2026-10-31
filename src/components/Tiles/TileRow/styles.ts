@@ -4,10 +4,8 @@ import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   row: {
-    gap: 16,
+    gap: 4,
     padding: 16,
-    alignItems: 'center',
-    flexDirection: 'row',
     borderWidth: 1,
     borderRadius: 8,
     borderColor: COLORS.border,
@@ -16,26 +14,44 @@ export default StyleSheet.create({
   pressed: {
     backgroundColor: COLORS.raised
   },
+  header: {
+    gap: 8,
+    alignItems: 'center',
+    flexDirection: 'row'
+  },
   dot: {
     width: 8,
     height: 8,
     borderRadius: 4
   },
-  text: {
-    flex: 1,
-    gap: 4
-  },
   title: {
-    fontSize: 15,
-    fontWeight: '600',
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '700',
     color: COLORS.strong
+  },
+  badge: {
+    fontSize: 11,
+    borderWidth: 1,
+    borderRadius: 8,
+    fontWeight: '600',
+    paddingVertical: 2,
+    paddingHorizontal: 8
   },
   meta: {
     fontSize: 13,
+    paddingLeft: 16,
     color: COLORS.text
   },
-  cwd: {
+  activity: {
     fontSize: 12,
+    paddingLeft: 16,
+    color: COLORS.text,
+    fontFamily: MONO_FONT
+  },
+  location: {
+    fontSize: 11,
+    paddingLeft: 16,
     color: COLORS.dim,
     fontFamily: MONO_FONT
   },
@@ -43,6 +59,7 @@ export default StyleSheet.create({
     gap: 2,
     marginTop: 4,
     paddingTop: 8,
+    marginLeft: 16,
     borderTopWidth: 1,
     borderColor: COLORS.border
   },
