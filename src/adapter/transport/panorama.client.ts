@@ -13,8 +13,11 @@ const KIND_FRAME = 1;
 const LAN_TIMEOUT_MS = 3000;
 const RELAY_TIMEOUT_MS = 10000;
 const REQUEST_TIMEOUT_MS = 10000;
+const PONG_TIMEOUT_MS = 5000;
 const RETRY_BASE_MS = 1000;
-const RETRY_MAX_MS = 10000;
+const RETRY_MAX_MS = 5000;
+const HEARTBEAT_MS = 15000;
+const RELAY_HEAD_START_MS = 300;
 
 type Json = Record<string, unknown>;
 type StatusListener = (status: ConnectionStatus) => void;
@@ -50,6 +53,11 @@ interface Session {
   ws: WebSocket;
   welcome: Json;
   channel: SecureChannel;
+}
+
+interface Attempt {
+  endpoint: string;
+  session: Session;
 }
 
 export class DeniedError extends Error {}
@@ -124,6 +132,33 @@ const handshake = async (endpoint: string, identity: DeviceIdentity, serverKey: 
   }
 };
 
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const firstHandshake = (endpoints: string[], identity: DeviceIdentity, serverKey: string): Promise<Attempt> =>
+  new Promise((resolve, reject) => {
+    let winner: Attempt | null = null;
+    let failed = 0;
+    let denied: DeniedError | null = null;
+    const fail = (error: unknown) => {
+      if (error instanceof DeniedError) denied = error;
+      failed += 1;
+      if (failed === endpoints.length) reject(denied ?? error);
+    };
+    const attempt = async (endpoint: string) => {
+      await delay(endpoint.startsWith('wss://') ? RELAY_HEAD_START_MS : 0);
+      if (winner) return;
+      const session = await handshake(endpoint, identity, serverKey, { t: 'auth' });
+      if (winner) {
+        session.ws.close();
+        return;
+      }
+      winner = { endpoint, session };
+      resolve(winner);
+    };
+    if (endpoints.length === 0) reject(new Error('no addresses'));
+    for (const endpoint of endpoints) attempt(endpoint).catch(fail);
+  });
+
 export const pairWithOffer = async (
   offer: PairingOffer,
   identity: DeviceIdentity,
@@ -164,23 +199,13 @@ const exchange = <T>(session: Session, method: string, params: Json): Promise<T>
   });
 
 export const requestOnce = async <T>(host: PairedHost, identity: DeviceIdentity, method: string, params: Json): Promise<T> => {
-  let lastError: unknown = new Error('no addresses');
-  for (const endpoint of [...host.addresses.map(lanEndpoint), relayEndpoint(host.serverKey)]) {
-    let session: Session;
-    try {
-      session = await handshake(endpoint, identity, host.serverKey, { t: 'auth' });
-    } catch (error) {
-      if (error instanceof DeniedError) throw error;
-      lastError = error;
-      continue;
-    }
-    try {
-      return await withTimeout(exchange<T>(session, method, params), REQUEST_TIMEOUT_MS, method);
-    } finally {
-      session.ws.close();
-    }
+  const endpoints = [...host.addresses.map(lanEndpoint), relayEndpoint(host.serverKey)];
+  const { session } = await firstHandshake(endpoints, identity, host.serverKey);
+  try {
+    return await withTimeout(exchange<T>(session, method, params), REQUEST_TIMEOUT_MS, method);
+  } finally {
+    session.ws.close();
   }
-  throw lastError;
 };
 
 export class PanoramaClient {
@@ -188,6 +213,9 @@ export class PanoramaClient {
   private nextId = 1;
   private retryMs = RETRY_BASE_MS;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private heartbeat: ReturnType<typeof setInterval> | null = null;
+  private pongTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastHeard = 0;
   private running = false;
   private relayed = false;
   private pushToken: string | null = null;
@@ -215,13 +243,19 @@ export class PanoramaClient {
   stop() {
     this.running = false;
     if (this.retryTimer) clearTimeout(this.retryTimer);
-    this.session?.ws.close();
-    this.session = null;
+    if (this.session) {
+      this.session.ws.close();
+      this.detach(this.session);
+    }
     this.setStatus(ConnectionStatus.Idle);
   }
 
   reconnectNow() {
-    if (!this.running || this.status === ConnectionStatus.Ready || this.status === ConnectionStatus.Connecting) return;
+    if (!this.running || this.status === ConnectionStatus.Connecting) return;
+    if (this.session) {
+      this.checkAlive(this.session);
+      return;
+    }
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryMs = RETRY_BASE_MS;
     void this.connect();
@@ -311,28 +345,37 @@ export class PanoramaClient {
     this.setStatus(ConnectionStatus.Connecting);
     const relay = relayEndpoint(this.host.serverKey);
     const endpoints = [...this.host.addresses.map(lanEndpoint), relay];
-    for (const [index, endpoint] of endpoints.entries()) {
-      if (!this.running) return;
-      try {
-        const session = await handshake(endpoint, this.identity, this.host.serverKey, { t: 'auth' });
-        if (!this.running) {
-          session.ws.close();
-          return;
-        }
-        this.relayed = endpoint === relay;
-        if (!this.relayed) this.preferAddress(this.host.addresses[index]);
-        this.attach(session);
+    try {
+      const { endpoint, session } = await firstHandshake(endpoints, this.identity, this.host.serverKey);
+      if (!this.running) {
+        session.ws.close();
         return;
-      } catch (error) {
-        if (error instanceof DeniedError) {
-          this.running = false;
-          this.setStatus(ConnectionStatus.Denied);
-          return;
-        }
       }
+      this.relayed = endpoint === relay;
+      if (!this.relayed) this.preferAddress(this.host.addresses[endpoints.indexOf(endpoint)]);
+      this.attach(session);
+    } catch (error) {
+      if (!this.running) return;
+      if (error instanceof DeniedError) {
+        this.running = false;
+        this.setStatus(ConnectionStatus.Denied);
+        return;
+      }
+      this.setStatus(ConnectionStatus.Offline);
+      this.scheduleRetry();
     }
-    this.setStatus(ConnectionStatus.Offline);
-    this.scheduleRetry();
+  }
+
+  private checkAlive(session: Session) {
+    if (this.pongTimer || session.ws.readyState !== WebSocket.OPEN) return;
+    const sentAt = Date.now();
+    this.pongTimer = setTimeout(() => {
+      this.pongTimer = null;
+      if (this.lastHeard >= sentAt) return;
+      session.ws.close();
+      this.detach(session);
+    }, PONG_TIMEOUT_MS);
+    this.request('ping').catch(() => undefined);
   }
 
   private preferAddress(address: string) {
@@ -348,6 +391,8 @@ export class PanoramaClient {
   private attach(session: Session) {
     this.session = session;
     this.retryMs = RETRY_BASE_MS;
+    this.lastHeard = Date.now();
+    this.heartbeat = setInterval(() => this.checkAlive(session), HEARTBEAT_MS);
     session.ws.onmessage = (event) => this.receive(session, event.data);
     session.ws.onclose = () => this.detach(session);
     session.ws.onerror = () => session.ws.close();
@@ -360,6 +405,10 @@ export class PanoramaClient {
   private detach(session: Session) {
     if (this.session !== session) return;
     this.session = null;
+    if (this.heartbeat) clearInterval(this.heartbeat);
+    if (this.pongTimer) clearTimeout(this.pongTimer);
+    this.heartbeat = null;
+    this.pongTimer = null;
     for (const [id, pending] of this.pending) {
       clearTimeout(pending.timer);
       pending.reject(new Error('connection lost'));
@@ -371,6 +420,7 @@ export class PanoramaClient {
   }
 
   private receive(session: Session, data: unknown) {
+    this.lastHeard = Date.now();
     const sealed = toBytes(data);
     const plain = sealed ? session.channel.open(sealed) : null;
     if (!plain) {
