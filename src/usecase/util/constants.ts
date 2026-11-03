@@ -4,6 +4,7 @@ export const COLORS = {
   ok: '#3fb950',
   text: '#c7d0e0',
   dim: '#6b7489',
+  faint: '#3a4252',
   warn: '#d29922',
   error: '#ff6b6b',
   accent: '#5b9cff',

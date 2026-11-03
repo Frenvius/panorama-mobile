@@ -1,15 +1,18 @@
 import type { RemoteTile } from '~/domain/interfaces/tile.interface';
 
 import React from 'react';
+import { Feather } from '@expo/vector-icons';
 import { View, Text, Pressable } from 'react-native';
 
+import { COLORS } from '~/usecase/util/constants';
 import {
-  tileMeta,
+  tileIcon,
   tileLabel,
+  tileSubtitle,
   tileDotColor,
   snippetLines,
+  relativeTime,
   tileActivity,
-  tileLocation,
   tileStatusBadge
 } from '~/usecase/converter/tile.converter';
 
@@ -21,53 +24,39 @@ interface TileRowProps {
 }
 
 const TileRow = ({ tile, onOpen }: TileRowProps) => {
-  const meta = tileMeta(tile);
   const badge = tileStatusBadge(tile);
-  const activity = tileActivity(tile);
-  const location = tileLocation(tile);
+  const subtitle = tileSubtitle(tile);
   const snippet = tile.snippet ? snippetLines(tile.snippet) : null;
+  const preview = snippet ? [snippet.head, snippet.body].filter(Boolean).join('  ') : null;
+  const detail = tileActivity(tile) ?? preview;
+  const age = relativeTime(tile.lastActivity, Date.now());
 
   return (
     <Pressable onPress={() => onOpen(tile)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.header}>
-        <View style={[styles.dot, { backgroundColor: tileDotColor(tile) }]} />
-        <Text style={styles.title} numberOfLines={1}>
+        <View style={[styles.ring, { borderColor: tileDotColor(tile) }]} />
+        <Text style={[styles.title, !tile.alive && styles.exited]} numberOfLines={1}>
           {tileLabel(tile)}
         </Text>
         {badge && (
-          <Text style={[styles.badge, { color: badge.color, borderColor: badge.color }]} numberOfLines={1}>
+          <Text style={[styles.status, { color: badge.color }]} numberOfLines={1}>
             {badge.label}
           </Text>
         )}
+        {age && <Text style={styles.age}>{age}</Text>}
       </View>
-      {meta.length > 0 && (
-        <Text style={styles.meta} numberOfLines={1}>
-          {meta}
-        </Text>
-      )}
-      {activity && (
-        <Text style={styles.activity} numberOfLines={1}>
-          {activity}
-        </Text>
-      )}
-      {location && (
-        <Text style={styles.location} numberOfLines={1} ellipsizeMode="head">
-          {location}
-        </Text>
-      )}
-      {snippet && (
-        <View style={styles.snippet}>
-          {snippet.head && (
-            <Text style={styles.command} numberOfLines={1}>
-              {snippet.head}
-            </Text>
-          )}
-          {snippet.body.length > 0 && (
-            <Text style={styles.snippetText} numberOfLines={2}>
-              {snippet.body}
-            </Text>
-          )}
+      {subtitle.length > 0 && (
+        <View style={styles.subtitleRow}>
+          <Feather name={tileIcon(tile)} size={12} color={COLORS.dim} />
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
         </View>
+      )}
+      {detail && (
+        <Text style={styles.detail} numberOfLines={1}>
+          {detail}
+        </Text>
       )}
     </Pressable>
   );

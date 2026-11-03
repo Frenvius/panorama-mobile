@@ -5,5 +5,9 @@ export default StyleSheet.create({
     gap: 16,
     flexDirection: 'row',
     alignItems: 'center'
+  },
+  list: {
+    paddingVertical: 8,
+    paddingHorizontal: 16
   }
 });

@@ -15,4 +15,5 @@ export interface RemoteTile {
   branch: string | null;
   status?: AgentStatus | null;
   snippet?: TileSnippet | null;
+  lastActivity?: number | null;
 }
