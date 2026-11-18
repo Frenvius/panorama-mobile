@@ -114,3 +114,14 @@ export const countTilesByState =(tiles: RemoteTile[]): Record<TileFilter, number
 export const tileFolders =(tiles: RemoteTile[]): string[] => [
   ...new Set(tiles.filter((tile) => tile.kind === 'terminal' && tile.cwd).map((tile) => tile.cwd as string))
 ];
+
+export const folderLabel = (path: string): { name: string; parent: string | null } => ({
+  name: baseName(path) ?? path,
+  parent: parentPath(path)
+});
+
+export const matchFolders = (folders: string[], query: string): string[] => {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return folders;
+  return folders.filter((path) => path.toLowerCase().includes(needle));
+};

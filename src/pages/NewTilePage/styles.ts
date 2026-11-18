@@ -4,8 +4,20 @@ import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   content: {
-    gap: 16,
+    gap: 24,
     padding: 16
+  },
+  kinds: {
+    gap: 4,
+    padding: 4,
+    borderWidth: 1,
+    borderRadius: 8,
+    flexDirection: 'row',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface
+  },
+  section: {
+    gap: 8
   },
   label: {
     fontSize: 13,
@@ -13,23 +25,46 @@ export default StyleSheet.create({
     color: COLORS.dim,
     textTransform: 'uppercase'
   },
-  chips: {
+  search: {
     gap: 8,
-    flexWrap: 'wrap',
-    flexDirection: 'row'
-  },
-  input: {
-    fontSize: 14,
-    padding: 16,
+    height: 48,
     borderWidth: 1,
     borderRadius: 8,
-    color: COLORS.strong,
-    fontFamily: MONO_FONT,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    flexDirection: 'row',
     borderColor: COLORS.border,
     backgroundColor: COLORS.surface
   },
+  input: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.strong,
+    fontFamily: MONO_FONT
+  },
+  empty: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: COLORS.dim
+  },
+  footer: {
+    gap: 8,
+    paddingTop: 16,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.window
+  },
+  error: {
+    fontSize: 13,
+    color: COLORS.error
+  },
   submit: {
-    marginTop: 8,
-    alignItems: 'center'
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  disabled: {
+    opacity: 0.5
   }
 });
