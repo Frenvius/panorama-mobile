@@ -13,24 +13,6 @@ export const visibleLive = (live: LiveState | null, entries: ChatEntry[]): LiveS
   return recorded ? null : live;
 };
 
-export type TextBlock = { code: boolean; text: string };
-
-const FENCE = /```[^\n]*\n?([\s\S]*?)(?:```|$)/g;
-
-export const splitCodeBlocks = (text: string): TextBlock[] => {
-  const blocks: TextBlock[] = [];
-  let last = 0;
-  for (const match of text.matchAll(FENCE)) {
-    const prose = text.slice(last, match.index).trim();
-    if (prose) blocks.push({ code: false, text: prose });
-    blocks.push({ code: true, text: match[1].replace(/\n$/, '') });
-    last = match.index + match[0].length;
-  }
-  const rest = text.slice(last).trim();
-  if (rest) blocks.push({ code: false, text: rest });
-  return blocks;
-};
-
 export const toChatEntries = (items: ChatItem[]): ChatEntry[] => {
   const results = new Map<string, Extract<ChatItem, { kind: 'toolResult' }>>();
   items.forEach((item) => {

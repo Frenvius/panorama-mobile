@@ -47,6 +47,9 @@ export const useAgentChat = (client: PanoramaClient | null, tileId: string) => {
 
   const entries = React.useMemo(() => toChatEntries(items), [items]);
   const shownLive = React.useMemo(() => visibleLive(live, entries), [live, entries]);
+  const busy = status !== 'waiting' && (status === 'busy' || shownLive !== null);
 
-  return { entries, live: shownLive, status, prompt, error, loaded, answer };
+  return { entries, live: shownLive, status, prompt, error, loaded, busy, answer };
 };
+
+export type AgentChatState = ReturnType<typeof useAgentChat>;

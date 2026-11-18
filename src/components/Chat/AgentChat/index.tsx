@@ -1,6 +1,6 @@
 import type { ListRenderItem } from 'react-native';
+import type { AgentChatState } from '~/usecase/hooks/useAgentChat';
 import type { ChatEntry, PromptAnswer } from '~/domain/interfaces/chat.interface';
-import type { PanoramaClient } from '~/adapter/transport/panorama.client';
 
 import React from 'react';
 import { View, Text, FlatList, Pressable, ActivityIndicator } from 'react-native';
@@ -10,15 +10,12 @@ import ToolLine from '~/components/Chat/ToolLine';
 import LiveBlock from '~/components/Chat/LiveBlock';
 import PromptCard from '~/components/Chat/PromptCard';
 import ChatMessage from '~/components/Chat/ChatMessage';
-import { useAgentChat } from '~/usecase/hooks/useAgentChat';
-import { COLORS, AGENT_KEYS } from '~/usecase/util/constants';
+import { COLORS } from '~/usecase/util/constants';
 
 import styles from './styles';
 
 interface AgentChatProps {
-  tileId: string;
-  client: PanoramaClient | null;
-  onKey: (seq: string) => void;
+  chat: AgentChatState;
   onOpenTerminal: () => void;
 }
 
@@ -27,8 +24,8 @@ const renderEntry: ListRenderItem<ChatEntry> = ({ item }) =>
 
 const entryKey = (entry: ChatEntry) => entry.id;
 
-const AgentChat = ({ client, tileId, onKey, onOpenTerminal }: AgentChatProps) => {
-  const { entries, live, status, prompt, error, loaded, answer } = useAgentChat(client, tileId);
+const AgentChat = ({ chat, onOpenTerminal }: AgentChatProps) => {
+  const { entries, live, status, prompt, error, loaded, busy, answer } = chat;
   const newestFirst = React.useMemo(() => [...entries].reverse(), [entries]);
 
   if (!loaded) {
@@ -39,10 +36,10 @@ const AgentChat = ({ client, tileId, onKey, onOpenTerminal }: AgentChatProps) =>
     );
   }
 
-  const interrupt = () => onKey(AGENT_KEYS.interrupt);
   const answerPrompt = (value: PromptAnswer) => (prompt ? answer(prompt, value) : Promise.resolve());
 
   const renderActivity = () => {
+    if (!busy) return undefined;
     if (live) return <LiveBlock live={live} />;
     return (
       <View style={styles.working}>
@@ -70,15 +67,7 @@ const AgentChat = ({ client, tileId, onKey, onOpenTerminal }: AgentChatProps) =>
         </Pressable>
       );
     }
-    if (status !== 'busy' && !live) return undefined;
-    return (
-      <View style={styles.activity}>
-        {renderActivity()}
-        <Pressable onPress={interrupt} hitSlop={8} style={styles.stop}>
-          <Text style={styles.stopLabel}>Stop</Text>
-        </Pressable>
-      </View>
-    );
+    return renderActivity();
   };
 
   return (

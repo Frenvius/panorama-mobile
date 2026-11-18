@@ -15,6 +15,8 @@ import AgentChat from '~/components/Chat/AgentChat';
 import Composer from '~/components/Terminal/Composer';
 import StatusDot from '~/components/commons/StatusDot';
 import TerminalView from '~/components/Terminal/TerminalView';
+import { AGENT_KEYS } from '~/usecase/util/constants';
+import { useAgentChat } from '~/usecase/hooks/useAgentChat';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useAttachments } from '~/usecase/hooks/useAttachments';
 import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
@@ -39,6 +41,7 @@ const TerminalPage = () => {
   const [error, setError] = React.useState<string | null>(null);
   const [toolbarOpen, setToolbarOpen] = React.useState(false);
   const { images, error: attachError, add, remove, clear: clearAttachments, upload } = useAttachments(client, tile);
+  const chat = useAgentChat(chatAvailable ? client : null, tile);
   useForegroundTile(tile);
 
   const sendKey = React.useCallback(
@@ -69,6 +72,7 @@ const TerminalPage = () => {
     [client, tile, agent, upload, clearAttachments]
   );
 
+  const interrupt = () => sendKey(AGENT_KEYS.interrupt);
   const toggleView = () => setShowChat((current) => !current);
   const openTerminal = () => setShowChat(false);
   const toggleLayout = () => setView((current) => (current === 'text' ? 'grid' : 'text'));
@@ -105,7 +109,7 @@ const TerminalPage = () => {
       <Stack.Screen options={{ title: title || 'Terminal', headerRight: renderHeaderRight }} />
       {toolbarOpen && <TileToolbar actions={actions} />}
       {showChat ? (
-        <AgentChat client={client} tileId={tile} onKey={sendKey} onOpenTerminal={openTerminal} />
+        <AgentChat chat={chat} onOpenTerminal={openTerminal} />
       ) : (
         <TerminalView client={client} tileId={tile} view={view} />
       )}
@@ -114,6 +118,7 @@ const TerminalPage = () => {
       {interactive && (
         <Composer
           onSubmit={submit}
+          onStop={chat.busy ? interrupt : undefined}
           placeholder={agent ? `Message ${agent}` : 'Type a command'}
           attachments={chatAvailable ? { images, onAdd: add, onRemove: remove } : undefined}
         />

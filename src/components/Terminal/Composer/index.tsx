@@ -17,14 +17,16 @@ export interface ComposerAttachments {
 
 interface ComposerProps {
   placeholder: string;
+  onStop?: () => void;
   attachments?: ComposerAttachments;
   onSubmit: (text: string) => Promise<boolean>;
 }
 
-const Composer = ({ placeholder, attachments, onSubmit }: ComposerProps) => {
+const Composer = ({ placeholder, attachments, onStop, onSubmit }: ComposerProps) => {
   const [text, setText] = React.useState('');
   const [sending, setSending] = React.useState(false);
   const hasImages = (attachments?.images.length ?? 0) > 0;
+  const showStop = onStop && !text.trim() && !hasImages;
 
   const submit = () => {
     if ((!text.trim() && !hasImages) || sending) return;
@@ -58,9 +60,15 @@ const Composer = ({ placeholder, attachments, onSubmit }: ComposerProps) => {
           placeholder={placeholder}
           placeholderTextColor={COLORS.dim}
         />
-        <Pressable onPress={submit} disabled={sending} style={[styles.send, sending && styles.disabled]}>
-          <Text style={styles.sendLabel}>Send</Text>
-        </Pressable>
+        {showStop ? (
+          <Pressable onPress={onStop} style={styles.stop}>
+            <Text style={styles.stopLabel}>Stop</Text>
+          </Pressable>
+        ) : (
+          <Pressable onPress={submit} disabled={sending} style={[styles.send, sending && styles.disabled]}>
+            <Text style={styles.sendLabel}>Send</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );

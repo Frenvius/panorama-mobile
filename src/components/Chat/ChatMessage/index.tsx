@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text } from 'react-native';
 
-import { splitCodeBlocks } from '~/usecase/converter/chat.converter';
+import Markdown from '~/components/Chat/Markdown';
 
 import styles from './styles';
 
@@ -11,21 +11,13 @@ interface ChatMessageProps {
 }
 
 const ChatMessage = ({ text, fromUser }: ChatMessageProps) => {
-  const blocks = React.useMemo(() => splitCodeBlocks(text), [text]);
+  if (!fromUser) return <Markdown text={text} />;
 
   return (
-    <View style={[styles.message, fromUser ? styles.user : styles.assistant]}>
-      {blocks.map((block, i) =>
-        block.code ? (
-          <Text key={i} selectable style={styles.code}>
-            {block.text}
-          </Text>
-        ) : (
-          <Text key={i} selectable style={styles.prose}>
-            {block.text}
-          </Text>
-        )
-      )}
+    <View style={styles.user}>
+      <Text selectable style={styles.prose}>
+        {text}
+      </Text>
     </View>
   );
 };

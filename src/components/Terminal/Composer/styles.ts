@@ -28,8 +28,23 @@ export default StyleSheet.create({
   send: {
     paddingVertical: 8,
     paddingHorizontal: 16,
+    borderWidth: 1,
     borderRadius: 8,
+    borderColor: COLORS.accent,
     backgroundColor: COLORS.accent
+  },
+  stop: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderRadius: 8,
+    borderColor: COLORS.error,
+    backgroundColor: COLORS.surface
+  },
+  stopLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.error
   },
   disabled: {
     opacity: 0.5
