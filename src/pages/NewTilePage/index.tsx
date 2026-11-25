@@ -19,7 +19,8 @@ type NewTileParams = { host: string };
 
 const KINDS = [
   { label: 'Shell', icon: 'terminal', agent: null },
-  { label: 'Claude', icon: 'message-square', agent: 'claude' }
+  { label: 'Claude', icon: 'message-square', agent: 'claude' },
+  { label: 'Codex', icon: 'code', agent: 'codex' }
 ] as const;
 
 const NewTilePage = () => {

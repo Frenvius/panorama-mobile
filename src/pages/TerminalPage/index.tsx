@@ -15,10 +15,10 @@ import AgentChat from '~/components/Chat/AgentChat';
 import Composer from '~/components/Terminal/Composer';
 import StatusDot from '~/components/commons/StatusDot';
 import TerminalView from '~/components/Terminal/TerminalView';
-import { AGENT_KEYS } from '~/usecase/util/constants';
 import { useAgentChat } from '~/usecase/hooks/useAgentChat';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useAttachments } from '~/usecase/hooks/useAttachments';
+import { AGENT_KEYS, isChatAgent } from '~/usecase/util/constants';
 import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
 import { useForegroundTile } from '~/usecase/hooks/useForegroundTile';
 
@@ -26,15 +26,13 @@ import styles from './styles';
 
 type TerminalParams = { host: string; tile: string; title: string; agent: string; kind?: TileKind };
 
-const CHAT_AGENT = 'claude';
-
 const TerminalPage = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardInset();
   const { host, tile, title, agent, kind = 'terminal' } = useLocalSearchParams<TerminalParams>();
   const { client, status } = useHostClient(host);
-  const chatAvailable = agent === CHAT_AGENT;
+  const chatAvailable = isChatAgent(agent);
   const interactive = kind === 'terminal';
   const [showChat, setShowChat] = React.useState(chatAvailable);
   const [view, setView] = React.useState<TermView>(agent ? 'grid' : 'text');
@@ -109,7 +107,7 @@ const TerminalPage = () => {
       <Stack.Screen options={{ title: title || 'Terminal', headerRight: renderHeaderRight }} />
       {toolbarOpen && <TileToolbar actions={actions} />}
       {showChat ? (
-        <AgentChat chat={chat} onOpenTerminal={openTerminal} />
+        <AgentChat chat={chat} agent={agent} onOpenTerminal={openTerminal} />
       ) : (
         <TerminalView client={client} tileId={tile} view={view} />
       )}

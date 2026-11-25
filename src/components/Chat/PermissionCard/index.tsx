@@ -4,17 +4,19 @@ import type { AnswerHandler } from '~/usecase/hooks/usePromptAnswer';
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 
+import { agentLabel } from '~/usecase/util/constants';
 import { usePromptAnswer } from '~/usecase/hooks/usePromptAnswer';
 
 import styles from './styles';
 
 interface PermissionCardProps {
   prompt: ToolPrompt;
+  agent?: string | null;
   onAnswer: AnswerHandler;
   onOpenTerminal: () => void;
 }
 
-const PermissionCard = ({ prompt, onAnswer, onOpenTerminal }: PermissionCardProps) => {
+const PermissionCard = ({ prompt, agent, onAnswer, onOpenTerminal }: PermissionCardProps) => {
   const { busy, error, submit } = usePromptAnswer(onAnswer);
 
   const allow = () => submit({ action: 'allow' });
@@ -23,7 +25,7 @@ const PermissionCard = ({ prompt, onAnswer, onOpenTerminal }: PermissionCardProp
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Claude wants to use {prompt.tool}</Text>
+      <Text style={styles.title}>{agentLabel(agent)} wants to use {prompt.tool}</Text>
       {prompt.summary.length > 0 && (
         <Text selectable style={styles.summary}>
           {prompt.summary}

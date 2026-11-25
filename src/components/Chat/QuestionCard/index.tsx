@@ -6,17 +6,19 @@ import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 
 import cardStyles from '~/styles/card.styles';
+import { agentLabel } from '~/usecase/util/constants';
 import { usePromptAnswer } from '~/usecase/hooks/usePromptAnswer';
 import QuestionField from '~/components/Chat/QuestionCard/QuestionField';
 import { typeOther, emptyDraft, pickOption, collectAnswers } from '~/usecase/converter/prompt.converter';
 
 interface QuestionCardProps {
   prompt: QuestionPrompt;
+  agent?: string | null;
   onAnswer: AnswerHandler;
   onOpenTerminal: () => void;
 }
 
-const QuestionCard = ({ prompt, onAnswer, onOpenTerminal }: QuestionCardProps) => {
+const QuestionCard = ({ prompt, agent, onAnswer, onOpenTerminal }: QuestionCardProps) => {
   const { busy, error, submit } = usePromptAnswer(onAnswer);
   const [drafts, setDrafts] = React.useState<Record<string, QuestionDraft>>({});
   const answers = collectAnswers(prompt.questions, drafts);
@@ -31,7 +33,7 @@ const QuestionCard = ({ prompt, onAnswer, onOpenTerminal }: QuestionCardProps) =
 
   return (
     <View style={cardStyles.card}>
-      <Text style={cardStyles.title}>Claude has a question</Text>
+      <Text style={cardStyles.title}>{agentLabel(agent)} has a question</Text>
       {prompt.questions.map((question) => {
         const draft = drafts[question.question] ?? emptyDraft;
         return (

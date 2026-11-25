@@ -5,13 +5,14 @@ import React from 'react';
 import { View, Text, TextInput, Pressable } from 'react-native';
 
 import cardStyles from '~/styles/card.styles';
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, agentLabel } from '~/usecase/util/constants';
 import { usePromptAnswer } from '~/usecase/hooks/usePromptAnswer';
 
 import styles from './styles';
 
 interface PlanCardProps {
   prompt: PlanPrompt;
+  agent?: string | null;
   onAnswer: AnswerHandler;
   onOpenTerminal: () => void;
 }
@@ -24,7 +25,7 @@ const APPROVALS: { mode: PlanMode; label: string }[] = [
 
 const COLLAPSED_LINES = 12;
 
-const PlanCard = ({ prompt, onAnswer, onOpenTerminal }: PlanCardProps) => {
+const PlanCard = ({ prompt, agent, onAnswer, onOpenTerminal }: PlanCardProps) => {
   const { busy, error, submit } = usePromptAnswer(onAnswer);
   const [expanded, setExpanded] = React.useState(false);
   const [feedback, setFeedback] = React.useState('');
@@ -35,7 +36,7 @@ const PlanCard = ({ prompt, onAnswer, onOpenTerminal }: PlanCardProps) => {
 
   return (
     <View style={cardStyles.card}>
-      <Text style={cardStyles.title}>Claude has a plan ready</Text>
+      <Text style={cardStyles.title}>{agentLabel(agent)} has a plan ready</Text>
       <Pressable onPress={toggleExpanded} style={styles.plan}>
         <Text selectable numberOfLines={expanded ? undefined : COLLAPSED_LINES} style={cardStyles.mono}>
           {prompt.plan}
@@ -57,7 +58,7 @@ const PlanCard = ({ prompt, onAnswer, onOpenTerminal }: PlanCardProps) => {
         value={feedback}
         onChangeText={setFeedback}
         style={cardStyles.input}
-        placeholder="Tell Claude what to change"
+        placeholder={`Tell ${agentLabel(agent)} what to change`}
         placeholderTextColor={COLORS.dim}
       />
       <View style={cardStyles.actions}>

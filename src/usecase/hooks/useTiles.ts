@@ -17,7 +17,7 @@ export const useTiles = (client: PanoramaClient | null, status: ConnectionStatus
     try {
       const list = await client.request<RemoteTile[]>('tiles.list');
       setError(null);
-      setTiles(list.filter((tile) => tile.kind === 'terminal' || tile.alive));
+      setTiles(list.filter((tile) => tile.kind === 'terminal' || tile.kind === 'canvas' || tile.alive));
     } catch (e: unknown) {
       setError(String(e));
     }

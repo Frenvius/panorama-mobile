@@ -57,5 +57,24 @@ export default StyleSheet.create({
     opacity: 0.7,
     paddingLeft: 16,
     color: COLORS.dim
+  },
+  context: {
+    fontSize: 11,
+    paddingLeft: 16,
+    color: COLORS.faint
+  },
+  rowDimmed: {
+    opacity: 0.5
+  },
+  canvasIcon: {
+    marginRight: 2
+  },
+  driftedChip: {
+    fontSize: 10,
+    paddingVertical: 1,
+    paddingHorizontal: 4,
+    borderRadius: 3,
+    color: COLORS.dim,
+    backgroundColor: COLORS.raised
   }
 });

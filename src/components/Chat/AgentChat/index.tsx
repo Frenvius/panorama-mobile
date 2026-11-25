@@ -10,12 +10,13 @@ import ToolLine from '~/components/Chat/ToolLine';
 import LiveBlock from '~/components/Chat/LiveBlock';
 import PromptCard from '~/components/Chat/PromptCard';
 import ChatMessage from '~/components/Chat/ChatMessage';
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, agentLabel } from '~/usecase/util/constants';
 
 import styles from './styles';
 
 interface AgentChatProps {
   chat: AgentChatState;
+  agent?: string | null;
   onOpenTerminal: () => void;
 }
 
@@ -24,7 +25,7 @@ const renderEntry: ListRenderItem<ChatEntry> = ({ item }) =>
 
 const entryKey = (entry: ChatEntry) => entry.id;
 
-const AgentChat = ({ chat, onOpenTerminal }: AgentChatProps) => {
+const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
   const { entries, live, status, prompt, error, loaded, busy, answer } = chat;
   const newestFirst = React.useMemo(() => [...entries].reverse(), [entries]);
 
@@ -55,6 +56,7 @@ const AgentChat = ({ chat, onOpenTerminal }: AgentChatProps) => {
         <PromptCard
           key={prompt.id || (prompt.kind === 'tool' ? prompt.summary : prompt.tool)}
           prompt={prompt}
+          agent={agent}
           onAnswer={answerPrompt}
           onOpenTerminal={onOpenTerminal}
         />
@@ -63,7 +65,7 @@ const AgentChat = ({ chat, onOpenTerminal }: AgentChatProps) => {
     if (status === 'waiting') {
       return (
         <Pressable onPress={onOpenTerminal} style={styles.waiting}>
-          <Text style={styles.waitingLabel}>Claude is waiting for you. Open the terminal to answer.</Text>
+          <Text style={styles.waitingLabel}>{agentLabel(agent)} is waiting for you. Open the terminal to answer.</Text>
         </Pressable>
       );
     }

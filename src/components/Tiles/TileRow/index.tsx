@@ -18,26 +18,45 @@ import {
 
 import styles from './styles';
 
+const baseName = (path: string | null | undefined): string | null =>
+  path?.split(/[\\/]/).filter(Boolean).pop() ?? null;
+
 interface TileRowProps {
   tile: RemoteTile;
   onOpen: (tile: RemoteTile) => void;
+  contextLabel?: string | null;
 }
 
-const TileRow = ({ tile, onOpen }: TileRowProps) => {
+const TileRow = ({ tile, onOpen, contextLabel }: TileRowProps) => {
+  const isCanvas = tile.kind === 'canvas';
+  const canPress = !isCanvas || Boolean(tile.filePath);
   const badge = tileStatusBadge(tile);
   const subtitle = tileSubtitle(tile);
   const snippet = tile.snippet ? snippetLines(tile.snippet) : null;
   const preview = snippet ? [snippet.head, snippet.body].filter(Boolean).join('  ') : null;
   const detail = tileActivity(tile) ?? preview;
   const age = relativeTime(tile.lastActivity, Date.now());
+  const driftedLabel = tile.group?.drifted ? baseName(tile.cwd) : null;
+
+  const handlePress = () => onOpen(tile);
 
   return (
-    <Pressable onPress={() => onOpen(tile)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable
+      onPress={canPress ? handlePress : undefined}
+      style={({ pressed }) => [styles.row, !canPress && styles.rowDimmed, pressed && canPress && styles.pressed]}
+    >
       <View style={styles.header}>
-        <View style={[styles.ring, { borderColor: tileDotColor(tile) }]} />
-        <Text style={[styles.title, !tile.alive && styles.exited]} numberOfLines={1}>
+        {isCanvas ? (
+          <Feather name={tileIcon(tile) as any} size={13} color={COLORS.dim} style={styles.canvasIcon} />
+        ) : (
+          <View style={[styles.ring, { borderColor: tileDotColor(tile) }]} />
+        )}
+        <Text style={[styles.title, !tile.alive && !isCanvas && styles.exited]} numberOfLines={1}>
           {tileLabel(tile)}
         </Text>
+        {tile.group?.outside && (
+          <Feather name="alert-triangle" size={12} color={COLORS.warn} />
+        )}
         {badge && (
           <Text style={[styles.status, { color: badge.color }]} numberOfLines={1}>
             {badge.label}
@@ -47,15 +66,21 @@ const TileRow = ({ tile, onOpen }: TileRowProps) => {
       </View>
       {subtitle.length > 0 && (
         <View style={styles.subtitleRow}>
-          <Feather name={tileIcon(tile)} size={12} color={COLORS.dim} />
+          {!isCanvas && <Feather name={tileIcon(tile) as any} size={12} color={COLORS.dim} />}
           <Text style={styles.subtitle} numberOfLines={1}>
             {subtitle}
           </Text>
+          {driftedLabel && <Text style={styles.driftedChip}>{driftedLabel}</Text>}
         </View>
       )}
-      {detail && (
+      {!isCanvas && detail && (
         <Text style={styles.detail} numberOfLines={1}>
           {detail}
+        </Text>
+      )}
+      {contextLabel && (
+        <Text style={styles.context} numberOfLines={1}>
+          {contextLabel}
         </Text>
       )}
     </Pressable>

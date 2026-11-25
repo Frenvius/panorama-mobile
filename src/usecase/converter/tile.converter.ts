@@ -1,7 +1,9 @@
-import type { RemoteTile, TileSnippet } from '~/domain/interfaces/tile.interface';
+import type { RemoteTile, TileGroup, TileGroupKind, TileSnippet } from '~/domain/interfaces/tile.interface';
 
 import { COLORS } from '~/usecase/util/constants';
 import { TileFilter } from '~/domain/enums/tileFilter.enum';
+
+export type SortMode = 'projects' | 'recent' | 'attention';
 
 const baseName = (path: string | null): string | null => path?.split(/[\\/]/).filter(Boolean).pop() ?? null;
 
@@ -13,6 +15,7 @@ const tileActivityTitle = (tile: RemoteTile): string | null =>
   tile.title && !isShellPathTitle(tile.title) ? tile.title.trim() : null;
 
 export const tileLabel = (tile: RemoteTile): string => {
+  if (tile.worker) return tile.worker.taskTitle || tileActivityTitle(tile) || baseName(tile.cwd) || tile.tileId;
   if (tile.kind !== 'terminal') return tileActivityTitle(tile) || baseName(tile.cwd) || tile.tileId;
   return baseName(tile.cwd) || tileActivityTitle(tile) || tile.tileId;
 };
@@ -26,19 +29,37 @@ const shortLocation = (tile: RemoteTile): string | null =>
   parentPath(tile.cwd)?.split(/[\\/]/).filter(Boolean).slice(-2).join('/') || null;
 
 export const tileStatusBadge = (tile: RemoteTile): { label: string; color: string } | null => {
+  if (tile.kind === 'canvas') return null;
+  if (tile.dormant) return { label: 'Sleeping', color: COLORS.faint };
   if (!tile.alive) return { label: 'Exited', color: COLORS.dim };
   if (tile.status === 'waiting') return { label: 'Needs you', color: COLORS.warn };
   if (tile.status === 'busy') return { label: 'Working', color: COLORS.accent };
   return null;
 };
 
-export const tileSubtitle = (tile: RemoteTile): string =>
-  [shortLocation(tile), tile.agent, tile.model, tile.branch].filter(Boolean).join(' · ');
+export const tileSubtitle = (tile: RemoteTile): string => {
+  if (tile.worker) return tile.worker.runTitle;
+  if (tile.kind === 'canvas') return baseName(tile.filePath ?? null) ?? shortLocation(tile) ?? '';
+  return [shortLocation(tile), tile.agent, tile.model, tile.branch].filter(Boolean).join(' · ');
+};
 
-export const tileIcon = (tile: RemoteTile): 'terminal' | 'play' | 'package' => {
+export const tileIcon = (tile: RemoteTile): string => {
+  if (tile.type === 'note') return 'file-text';
+  if (tile.type === 'code') return 'code';
+  if (tile.type === 'editor') return 'edit-3';
+  if (tile.type === 'orch') return 'layout';
+  if (tile.type === 'image') return 'image';
+  if (tile.type === 'graph') return 'bar-chart-2';
+  if (tile.type === 'browser') return 'globe';
   if (tile.kind === 'run') return 'play';
   if (tile.kind === 'build') return 'package';
   return 'terminal';
+};
+
+export const tileGroupIcon = (kind: TileGroupKind): string => {
+  if (kind === 'frame') return 'square';
+  if (kind === 'path') return 'folder';
+  return 'more-horizontal';
 };
 
 export const tileDotColor = (tile: RemoteTile): string => {
@@ -105,13 +126,13 @@ export const relativeTime = (ms: number | null | undefined, now: number): string
   return `${Math.floor(hours / 24)}d`;
 };
 
-export const countTilesByState =(tiles: RemoteTile[]): Record<TileFilter, number> => {
+export const countTilesByState = (tiles: RemoteTile[]): Record<TileFilter, number> => {
   const counts: Record<TileFilter, number> = { all: tiles.length, idle: 0, busy: 0, exited: 0, waiting: 0 };
   tiles.forEach((tile) => counts[tileState(tile)]++);
   return counts;
 };
 
-export const tileFolders =(tiles: RemoteTile[]): string[] => [
+export const tileFolders = (tiles: RemoteTile[]): string[] => [
   ...new Set(tiles.filter((tile) => tile.kind === 'terminal' && tile.cwd).map((tile) => tile.cwd as string))
 ];
 
@@ -124,4 +145,207 @@ export const matchFolders = (folders: string[], query: string): string[] => {
   const needle = query.trim().toLowerCase();
   if (!needle) return folders;
   return folders.filter((path) => path.toLowerCase().includes(needle));
+};
+
+export const tileContextLabel = (tile: RemoteTile, multiWorkspace: boolean): string | null => {
+  const parts: string[] = [];
+  if (tile.group?.title) parts.push(tile.group.title);
+  if (multiWorkspace && tile.workspace?.name) parts.push(tile.workspace.name);
+  return parts.length > 0 ? parts.join(' · ') : null;
+};
+
+export interface TileSection {
+  key: string;
+  title: string;
+  data: RemoteTile[];
+  isWorkerSection?: boolean;
+  runningWorkerCount?: number;
+  groupKind?: TileGroupKind | null;
+  groupStatusLevel?: 'alert' | 'busy' | null;
+  isFirstInWorkspace?: boolean;
+  workspaceName?: string;
+}
+
+interface SplitOptions {
+  filter: TileFilter;
+  query: string;
+  showFinishedWorkers: boolean;
+  sortMode?: SortMode;
+}
+
+interface SplitResult {
+  sections: TileSection[];
+  workerSections: TileSection[];
+  runningWorkerCount: number;
+  hasWorkers: boolean;
+}
+
+const groupStatusLevel = (tiles: RemoteTile[]): 'alert' | 'busy' | null => {
+  if (tiles.some((t) => t.status === 'waiting')) return 'alert';
+  if (tiles.some((t) => t.status === 'busy')) return 'busy';
+  return null;
+};
+
+const buildProjectsSections = (
+  nonWorkerTiles: RemoteTile[],
+  apply: (items: RemoteTile[]) => RemoteTile[]
+): TileSection[] => {
+  const wsTabCount = new Map<string, Set<string>>();
+  const wsNames = new Map<string, string>();
+  for (const tile of nonWorkerTiles) {
+    if (!tile.workspace) continue;
+    const { id, name, tab } = tile.workspace;
+    if (!wsTabCount.has(id)) wsTabCount.set(id, new Set());
+    wsTabCount.get(id)!.add(tab);
+    wsNames.set(id, name);
+  }
+
+  const orderKey = (wsId: string, tab: string) => `${wsId}\0${tab}`;
+  const wsTabOrder: string[] = [];
+
+  type GroupEntry = { group: TileGroup | null; tiles: RemoteTile[] };
+  type WsTabEntry = { wsId: string; tab: string; groups: Map<string, GroupEntry> };
+  const wsTabGroups = new Map<string, WsTabEntry>();
+
+  for (const tile of nonWorkerTiles) {
+    if (!tile.workspace) continue;
+    const { id, tab } = tile.workspace;
+    const ok = orderKey(id, tab);
+    if (!wsTabOrder.includes(ok)) wsTabOrder.push(ok);
+    if (!wsTabGroups.has(ok)) wsTabGroups.set(ok, { wsId: id, tab, groups: new Map() });
+    const entry = wsTabGroups.get(ok)!;
+    const gKey = tile.group?.key ?? '__ungrouped__';
+    if (!entry.groups.has(gKey)) entry.groups.set(gKey, { group: tile.group ?? null, tiles: [] });
+    entry.groups.get(gKey)!.tiles.push(tile);
+  }
+
+  const sections: TileSection[] = [];
+
+  for (const ok of wsTabOrder) {
+    const { wsId, tab, groups } = wsTabGroups.get(ok)!;
+    const multiTab = (wsTabCount.get(wsId)?.size ?? 1) > 1;
+    const wsName = wsNames.get(wsId) ?? '';
+    const headerLabel = multiTab ? `${wsName} · ${tab}` : wsName;
+
+    const sortedGroups = [...groups.entries()].sort(([, a], [, b]) => {
+      const ai = a.group?.index ?? 9999;
+      const bi = b.group?.index ?? 9999;
+      return ai - bi;
+    });
+
+    let firstGroup = true;
+    for (const [gKey, { group, tiles }] of sortedGroups) {
+      const orderedTiles = [...tiles].sort((a, b) => {
+        const ao = a.order ?? 9999;
+        const bo = b.order ?? 9999;
+        if (ao !== bo) return ao - bo;
+        return (b.lastActivity ?? 0) - (a.lastActivity ?? 0);
+      });
+      const filtered = apply(orderedTiles);
+      if (filtered.length === 0) continue;
+
+      if (!group) {
+        sections.push({
+          key: `ws-${wsId}-${tab}-ungrouped`,
+          title: headerLabel,
+          data: filtered,
+          groupKind: null,
+          groupStatusLevel: groupStatusLevel(filtered),
+          isFirstInWorkspace: firstGroup,
+          workspaceName: undefined
+        });
+      } else {
+        sections.push({
+          key: `ws-${wsId}-${tab}-${gKey}`,
+          title: group.title,
+          data: filtered,
+          groupKind: group.kind,
+          groupStatusLevel: groupStatusLevel(filtered),
+          isFirstInWorkspace: firstGroup,
+          workspaceName: firstGroup ? headerLabel : undefined
+        });
+      }
+      firstGroup = false;
+    }
+  }
+
+  const otherTiles = nonWorkerTiles.filter((t) => !t.workspace);
+  const otherFiltered = apply(sortByLastActivity(otherTiles));
+  if (otherFiltered.length > 0) {
+    sections.push({
+      key: 'other',
+      title: 'Other',
+      data: otherFiltered,
+      groupKind: null,
+      groupStatusLevel: groupStatusLevel(otherFiltered),
+      isFirstInWorkspace: false
+    });
+  }
+
+  return sections;
+};
+
+const buildRecentSections = (
+  nonWorkerTiles: RemoteTile[],
+  apply: (items: RemoteTile[]) => RemoteTile[]
+): TileSection[] => {
+  const sorted = sortByLastActivity(apply(nonWorkerTiles));
+  if (sorted.length === 0) return [];
+  return [{ key: 'recent', title: '', data: sorted }];
+};
+
+const buildAttentionSections = (
+  nonWorkerTiles: RemoteTile[],
+  apply: (items: RemoteTile[]) => RemoteTile[]
+): TileSection[] => {
+  const filtered = apply(nonWorkerTiles);
+  const ranked = [...filtered].sort((a, b) => {
+    const rank = (t: RemoteTile) => (t.status === 'waiting' ? 0 : t.status === 'busy' ? 1 : 2);
+    const r = rank(a) - rank(b);
+    if (r !== 0) return r;
+    return (b.lastActivity ?? 0) - (a.lastActivity ?? 0);
+  });
+  if (ranked.length === 0) return [];
+  return [{ key: 'attention', title: '', data: ranked }];
+};
+
+export const splitTileSections = (tiles: RemoteTile[], options: SplitOptions): SplitResult => {
+  const { filter, query, showFinishedWorkers, sortMode = 'projects' } = options;
+  const apply = (items: RemoteTile[]) => filterTiles(items, filter, query);
+
+  const workerTiles = tiles.filter((t) => t.worker != null);
+  const nonWorkerTiles = tiles.filter((t) => t.worker == null);
+
+  let sections: TileSection[];
+  if (sortMode === 'recent') {
+    sections = buildRecentSections(nonWorkerTiles, apply);
+  } else if (sortMode === 'attention') {
+    sections = buildAttentionSections(nonWorkerTiles, apply);
+  } else {
+    sections = buildProjectsSections(nonWorkerTiles, apply);
+  }
+
+  const runningWorkers = workerTiles.filter((t) => t.worker!.status === 'running');
+  const visibleWorkers = showFinishedWorkers ? workerTiles : runningWorkers;
+  const runningWorkerCount = runningWorkers.length;
+
+  const runOrder: string[] = [];
+  const runMap = new Map<string, { title: string; tiles: RemoteTile[] }>();
+  for (const tile of visibleWorkers) {
+    const { runId, runTitle } = tile.worker!;
+    if (!runOrder.includes(runId)) runOrder.push(runId);
+    if (!runMap.has(runId)) runMap.set(runId, { title: runTitle, tiles: [] });
+    runMap.get(runId)!.tiles.push(tile);
+  }
+
+  const workerSections: TileSection[] = [];
+  for (const runId of runOrder) {
+    const run = runMap.get(runId)!;
+    const filtered = apply(run.tiles);
+    if (filtered.length > 0) {
+      workerSections.push({ key: `run-${runId}`, title: run.title, data: filtered, isWorkerSection: true });
+    }
+  }
+
+  return { sections, workerSections, runningWorkerCount, hasWorkers: workerTiles.length > 0 };
 };

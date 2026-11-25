@@ -34,7 +34,13 @@ const main = async () => {
   check('paired key authenticates', conn.welcome?.t === 'welcome');
   const tiles = await request(conn, 1, 'tiles.list');
   check('tiles.list', tiles.ok === true, `${tiles.r.length} tiles`);
-  const target = tiles.r.find((t: Json) => t.alive && t.kind === 'terminal') ?? tiles.r[0];
+  const dormantCount = tiles.r.filter((t: Json) => t.dormant === true).length;
+  const workerCount = tiles.r.filter((t: Json) => t.worker != null).length;
+  const workspaceCount = tiles.r.filter((t: Json) => t.workspace != null).length;
+  console.log(`tiles breakdown: ${dormantCount} dormant, ${workerCount} workers, ${workspaceCount} workspace-tagged`);
+  const target =
+    tiles.r.find((t: Json) => t.alive && t.kind === 'terminal' && !t.worker) ??
+    tiles.r.find((t: Json) => t.alive && t.kind === 'terminal');
   if (target) {
     const sub = await request(conn, 2, 'term.subscribe', { tileId: target.tileId });
     check('term.subscribe', sub.ok === true, target.tileId);
