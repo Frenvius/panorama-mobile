@@ -134,7 +134,7 @@ const handshake = async (endpoint: string, identity: DeviceIdentity, serverKey: 
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const firstHandshake = (endpoints: string[], identity: DeviceIdentity, serverKey: string): Promise<Attempt> =>
+const firstHandshake = (endpoints: string[], identity: DeviceIdentity, serverKey: string, intro: Json = { t: 'auth' }): Promise<Attempt> =>
   new Promise((resolve, reject) => {
     let winner: Attempt | null = null;
     let failed = 0;
@@ -147,7 +147,7 @@ const firstHandshake = (endpoints: string[], identity: DeviceIdentity, serverKey
     const attempt = async (endpoint: string) => {
       await delay(endpoint.startsWith('wss://') ? RELAY_HEAD_START_MS : 0);
       if (winner) return;
-      const session = await handshake(endpoint, identity, serverKey, { t: 'auth' });
+      const session = await handshake(endpoint, identity, serverKey, intro);
       if (winner) {
         session.ws.close();
         return;
@@ -164,25 +164,25 @@ export const pairWithOffer = async (
   identity: DeviceIdentity,
   deviceName: string
 ): Promise<Omit<PairedHost, 'id'>> => {
-  let lastError: unknown = new Error('no addresses');
-  for (const address of offer.addresses) {
-    try {
-      const intro = { t: 'pair', code: offer.code, name: deviceName };
-      const session = await handshake(lanEndpoint(address), identity, offer.serverKey, intro);
-      session.ws.close();
-      return {
-        pairedAt: Date.now(),
-        serverKey: offer.serverKey,
-        deviceId: String(session.welcome.deviceId),
-        name: String(session.welcome.host ?? offer.name),
-        addresses: [address, ...offer.addresses.filter((a) => a !== address)]
-      };
-    } catch (error) {
-      if (error instanceof DeniedError) throw new DeniedError('pairing code expired or already used');
-      lastError = error;
-    }
+  const relay = relayEndpoint(offer.serverKey);
+  const endpoints = [...offer.addresses.map(lanEndpoint), relay];
+  const intro = { t: 'pair', code: offer.code, name: deviceName };
+  try {
+    const { endpoint, session } = await firstHandshake(endpoints, identity, offer.serverKey, intro);
+    session.ws.close();
+    const won = endpoint === relay ? null : offer.addresses[endpoints.indexOf(endpoint)];
+    const addresses = won ? [won, ...offer.addresses.filter((a) => a !== won)] : offer.addresses;
+    return {
+      pairedAt: Date.now(),
+      serverKey: offer.serverKey,
+      deviceId: String(session.welcome.deviceId),
+      name: String(session.welcome.host ?? offer.name),
+      addresses
+    };
+  } catch (error) {
+    if (error instanceof DeniedError) throw new DeniedError('pairing code expired or already used');
+    throw error;
   }
-  throw lastError;
 };
 
 const exchange = <T>(session: Session, method: string, params: Json): Promise<T> =>
