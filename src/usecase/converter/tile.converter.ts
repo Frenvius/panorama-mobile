@@ -1,7 +1,6 @@
 import type { RemoteTile, TileGroup, TileGroupKind, TileSnippet } from '~/domain/interfaces/tile.interface';
 
 import { COLORS } from '~/usecase/util/constants';
-import { TileFilter } from '~/domain/enums/tileFilter.enum';
 
 export type SortMode = 'projects' | 'recent' | 'attention';
 
@@ -92,23 +91,16 @@ export const terminalParams = (host: string, tile: RemoteTile) => ({
   agent: tile.agent ?? ''
 });
 
-export const tileState = (tile: RemoteTile): TileFilter => {
-  if (!tile.alive) return TileFilter.Exited;
-  if (tile.status === 'waiting') return TileFilter.Waiting;
-  if (tile.status === 'busy') return TileFilter.Busy;
-  return TileFilter.Idle;
-};
+export const isExitedTile = (tile: RemoteTile): boolean => tile.kind !== 'canvas' && !tile.alive && !tile.dormant;
 
 const matchesQuery = (tile: RemoteTile, query: string): boolean =>
   [tileLabel(tile), tile.title, tile.cwd, tile.agent, tile.model, tile.branch]
     .filter(Boolean)
     .some((field) => (field as string).toLowerCase().includes(query));
 
-export const filterTiles = (tiles: RemoteTile[], filter: TileFilter, query: string): RemoteTile[] => {
+export const searchTiles = (tiles: RemoteTile[], query: string): RemoteTile[] => {
   const needle = query.trim().toLowerCase();
-  return tiles.filter(
-    (tile) => (filter === TileFilter.All || tileState(tile) === filter) && (!needle || matchesQuery(tile, needle))
-  );
+  return needle ? tiles.filter((tile) => matchesQuery(tile, needle)) : tiles;
 };
 
 export const sortByLastActivity = (tiles: RemoteTile[]): RemoteTile[] =>
@@ -124,12 +116,6 @@ export const relativeTime = (ms: number | null | undefined, now: number): string
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
-};
-
-export const countTilesByState = (tiles: RemoteTile[]): Record<TileFilter, number> => {
-  const counts: Record<TileFilter, number> = { all: tiles.length, idle: 0, busy: 0, exited: 0, waiting: 0 };
-  tiles.forEach((tile) => counts[tileState(tile)]++);
-  return counts;
 };
 
 export const tileFolders = (tiles: RemoteTile[]): string[] => [
@@ -154,11 +140,42 @@ export const tileContextLabel = (tile: RemoteTile, multiWorkspace: boolean): str
   return parts.length > 0 ? parts.join(' · ') : null;
 };
 
+export interface TileTab {
+  key: string;
+  count: number;
+  label: string;
+}
+
+export const tileTabKey = (tile: RemoteTile): string | null => {
+  if (!tile.workspace) return null;
+  return `${tile.workspace.id}:${tile.workspace.tab}`;
+};
+
+export const listTileTabs = (tiles: RemoteTile[]): TileTab[] => {
+  const nonWorkers = tiles.filter((t) => t.worker == null && t.workspace != null);
+  const wsIds = new Set(nonWorkers.map((t) => t.workspace!.id));
+  const multiWs = wsIds.size > 1;
+  const order: string[] = [];
+  const counts = new Map<string, number>();
+  const labels = new Map<string, string>();
+  for (const tile of nonWorkers) {
+    const key = tileTabKey(tile)!;
+    if (!order.includes(key)) {
+      order.push(key);
+      labels.set(key, multiWs ? `${tile.workspace!.name} · ${tile.workspace!.tab}` : tile.workspace!.tab);
+      counts.set(key, 0);
+    }
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return order.map((key) => ({ key, label: labels.get(key)!, count: counts.get(key)! }));
+};
+
 export interface TileSection {
   key: string;
   title: string;
   data: RemoteTile[];
   isWorkerSection?: boolean;
+  collapsedCount?: number;
   runningWorkerCount?: number;
   groupKind?: TileGroupKind | null;
   groupStatusLevel?: 'alert' | 'busy' | null;
@@ -167,17 +184,19 @@ export interface TileSection {
 }
 
 interface SplitOptions {
-  filter: TileFilter;
   query: string;
+  showExited: boolean;
+  tabKey?: string | null;
   showFinishedWorkers: boolean;
   sortMode?: SortMode;
 }
 
 interface SplitResult {
-  sections: TileSection[];
-  workerSections: TileSection[];
-  runningWorkerCount: number;
   hasWorkers: boolean;
+  exitedCount: number;
+  sections: TileSection[];
+  runningWorkerCount: number;
+  workerSections: TileSection[];
 }
 
 const groupStatusLevel = (tiles: RemoteTile[]): 'alert' | 'busy' | null => {
@@ -298,9 +317,9 @@ const buildAttentionSections = (
   nonWorkerTiles: RemoteTile[],
   apply: (items: RemoteTile[]) => RemoteTile[]
 ): TileSection[] => {
-  const filtered = apply(nonWorkerTiles);
-  const ranked = [...filtered].sort((a, b) => {
-    const rank = (t: RemoteTile) => (t.status === 'waiting' ? 0 : t.status === 'busy' ? 1 : 2);
+  const active = apply(nonWorkerTiles).filter((t) => t.alive && (t.status === 'waiting' || t.status === 'busy'));
+  const ranked = [...active].sort((a, b) => {
+    const rank = (t: RemoteTile) => (t.status === 'waiting' ? 0 : 1);
     const r = rank(a) - rank(b);
     if (r !== 0) return r;
     return (b.lastActivity ?? 0) - (a.lastActivity ?? 0);
@@ -310,11 +329,16 @@ const buildAttentionSections = (
 };
 
 export const splitTileSections = (tiles: RemoteTile[], options: SplitOptions): SplitResult => {
-  const { filter, query, showFinishedWorkers, sortMode = 'projects' } = options;
-  const apply = (items: RemoteTile[]) => filterTiles(items, filter, query);
+  const { query, showExited, tabKey, showFinishedWorkers, sortMode = 'projects' } = options;
+  const searchWorkers = (items: RemoteTile[]) => searchTiles(items, query);
+  const apply = (items: RemoteTile[]) => (showExited ? items : items.filter((t) => !isExitedTile(t)));
 
   const workerTiles = tiles.filter((t) => t.worker != null);
-  const nonWorkerTiles = tiles.filter((t) => t.worker == null);
+  const nonWorkerTiles = searchTiles(
+    tiles.filter((t) => t.worker == null && (tabKey == null || tileTabKey(t) === tabKey)),
+    query
+  );
+  const exitedCount = nonWorkerTiles.filter(isExitedTile).length;
 
   let sections: TileSection[];
   if (sortMode === 'recent') {
@@ -341,11 +365,11 @@ export const splitTileSections = (tiles: RemoteTile[], options: SplitOptions): S
   const workerSections: TileSection[] = [];
   for (const runId of runOrder) {
     const run = runMap.get(runId)!;
-    const filtered = apply(run.tiles);
+    const filtered = searchWorkers(run.tiles);
     if (filtered.length > 0) {
       workerSections.push({ key: `run-${runId}`, title: run.title, data: filtered, isWorkerSection: true });
     }
   }
 
-  return { sections, workerSections, runningWorkerCount, hasWorkers: workerTiles.length > 0 };
+  return { sections, workerSections, runningWorkerCount, exitedCount, hasWorkers: workerTiles.length > 0 };
 };

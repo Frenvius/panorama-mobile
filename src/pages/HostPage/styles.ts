@@ -1,5 +1,7 @@
 import { StyleSheet } from 'react-native';
 
+import { COLORS } from '~/usecase/util/constants';
+
 export default StyleSheet.create({
   headerRight: {
     gap: 16,
@@ -8,6 +10,20 @@ export default StyleSheet.create({
   },
   list: {
     paddingVertical: 8,
-    paddingHorizontal: 16
+    paddingHorizontal: 8
+  },
+  toolbar: {
+    paddingRight: 4,
+    alignItems: 'flex-end',
+    flexDirection: 'row'
+  },
+  toolbarTabs: {
+    flex: 1
+  },
+  nested: {
+    marginLeft: 14,
+    paddingLeft: 6,
+    borderLeftWidth: 1,
+    borderLeftColor: COLORS.border
   }
 });

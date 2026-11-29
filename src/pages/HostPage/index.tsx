@@ -1,6 +1,5 @@
-import type { SortMode } from '~/usecase/converter/tile.converter';
-import type { RemoteTile } from '~/domain/interfaces/tile.interface';
 import type { TileSection } from '~/usecase/converter/tile.converter';
+import type { RemoteTile } from '~/domain/interfaces/tile.interface';
 
 import React from 'react';
 import { View, Text, SectionList, RefreshControl } from 'react-native';
@@ -9,22 +8,25 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import pageStyles from '~/styles/page.styles';
 import TileRow from '~/components/Tiles/TileRow';
+import TabPicker from '~/components/Tiles/TabPicker';
 import IconButton from '~/components/commons/IconButton';
 import StatusDot from '~/components/commons/StatusDot';
-import TileFilters from '~/components/Tiles/TileFilters';
+import TileSearch from '~/components/Tiles/TileSearch';
 import SectionHeader from '~/components/Tiles/SectionHeader';
 import SortModeTabs from '~/components/Tiles/SortModeTabs';
+import ExitedToggle from '~/components/Tiles/ExitedToggle';
 import WorkersToggle from '~/components/Tiles/WorkersToggle';
+import CollapseAllButton from '~/components/Tiles/CollapseAllButton';
 import GroupSectionHeader from '~/components/Tiles/GroupSectionHeader';
 import { COLORS } from '~/usecase/util/constants';
 import { useTiles } from '~/usecase/hooks/useTiles';
-import { TileFilter } from '~/domain/enums/tileFilter.enum';
+import { useTileView } from '~/usecase/hooks/useTileView';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useHosts } from '~/usecase/context/HostsContext';
 import { ConnectionStatus } from '~/domain/enums/connection.enum';
 import {
+  listTileTabs,
   terminalParams,
-  countTilesByState,
   splitTileSections,
   tileContextLabel
 } from '~/usecase/converter/tile.converter';
@@ -47,20 +49,26 @@ const HostPage = () => {
   const host = hosts.find((h) => h.id === id);
   const banner = STATUS_BANNER[status];
   const [query, setQuery] = React.useState('');
-  const [filter, setFilter] = React.useState<TileFilter>(TileFilter.All);
-  const [sortMode, setSortMode] = React.useState<SortMode>('projects');
   const [workersExpanded, setWorkersExpanded] = React.useState(false);
   const [showFinishedWorkers, setShowFinishedWorkers] = React.useState(false);
+  const {
+    tabKey,
+    sortMode,
+    collapsed,
+    showExited,
+    selectTab,
+    selectSortMode,
+    toggleShowExited,
+    toggleCollapsed,
+    setGroupsCollapsed
+  } = useTileView(id);
 
-  const countableTiles = React.useMemo(
-    () => tiles.filter((t) => !t.worker || t.worker.status === 'running'),
-    [tiles]
-  );
-  const counts = React.useMemo(() => countTilesByState(countableTiles), [countableTiles]);
+  const tabs = React.useMemo(() => listTileTabs(tiles), [tiles]);
+  const activeTab = tabs.some((t) => t.key === tabKey) ? tabKey : null;
 
-  const { sections, workerSections, runningWorkerCount, hasWorkers } = React.useMemo(
-    () => splitTileSections(tiles, { filter, query, showFinishedWorkers, sortMode }),
-    [tiles, filter, query, showFinishedWorkers, sortMode]
+  const { sections, workerSections, runningWorkerCount, exitedCount, hasWorkers } = React.useMemo(
+    () => splitTileSections(tiles, { query, showExited, tabKey: activeTab, showFinishedWorkers, sortMode }),
+    [tiles, query, showExited, activeTab, showFinishedWorkers, sortMode]
   );
 
   const multiWorkspace = React.useMemo(
@@ -69,15 +77,32 @@ const HostPage = () => {
   );
 
   const allSections = React.useMemo((): TileSection[] => {
-    const result: TileSection[] = [...sections];
+    const mapped = sortMode === 'projects'
+      ? sections.map((s) =>
+          s.groupKind && collapsed.has(s.key) ? { ...s, data: [], collapsedCount: s.data.length } : s
+        )
+      : sections;
+    const result: TileSection[] = [...mapped];
     if (hasWorkers) {
       result.push({ key: 'workers-header', title: 'Workers', data: [], isWorkerSection: true, runningWorkerCount });
       if (workersExpanded) result.push(...workerSections);
     }
     return result;
-  }, [sections, workerSections, hasWorkers, workersExpanded, runningWorkerCount]);
+  }, [sections, workerSections, hasWorkers, workersExpanded, runningWorkerCount, sortMode, collapsed]);
 
-  const emptyMessage = tiles.length > 0 ? 'No matching tiles.' : 'No open tiles.';
+  const groupKeys = React.useMemo(
+    () => (sortMode === 'projects' ? sections.filter((s) => s.groupKind).map((s) => s.key) : []),
+    [sections, sortMode]
+  );
+  const allCollapsed = groupKeys.length > 0 && groupKeys.every((key) => collapsed.has(key));
+
+  const toggleAllGroups = () => setGroupsCollapsed(groupKeys, !allCollapsed);
+
+  const emptyMessage = (() => {
+    if (tiles.length === 0) return 'No open tiles.';
+    if (sortMode === 'attention' && !query) return 'Nothing needs you right now.';
+    return 'No matching tiles.';
+  })();
 
   const openTile = (tile: RemoteTile) => {
     if (tile.kind === 'canvas') {
@@ -113,12 +138,15 @@ const HostPage = () => {
       );
     }
     if (sortMode === 'projects' && section.groupKind) {
+      const handleToggle = () => toggleCollapsed(section.key);
       return (
         <GroupSectionHeader
           title={section.title}
-          tileCount={section.data.length}
           groupKind={section.groupKind}
+          onToggle={handleToggle}
           statusLevel={section.groupStatusLevel ?? null}
+          collapsed={collapsed.has(section.key)}
+          tileCount={section.collapsedCount ?? section.data.length}
           workspaceName={section.isFirstInWorkspace ? section.workspaceName : undefined}
         />
       );
@@ -127,12 +155,14 @@ const HostPage = () => {
     return <SectionHeader title={section.title} />;
   };
 
-  const renderItem = ({ item }: { item: RemoteTile }) => (
-    <TileRow
-      tile={item}
-      onOpen={openTile}
-      contextLabel={sortMode !== 'projects' ? tileContextLabel(item, multiWorkspace) : null}
-    />
+  const renderItem = ({ item, section }: { item: RemoteTile; section: TileSection }) => (
+    <View style={sortMode === 'projects' && section.groupKind ? styles.nested : undefined}>
+      <TileRow
+        tile={item}
+        onOpen={openTile}
+        contextLabel={sortMode !== 'projects' ? tileContextLabel(item, multiWorkspace) : null}
+      />
+    </View>
   );
 
   return (
@@ -140,15 +170,15 @@ const HostPage = () => {
       <Stack.Screen options={{ title: host?.name ?? 'Computer', headerRight: renderHeaderRight }} />
       {banner && <Text style={pageStyles.banner}>{banner}</Text>}
       {error && <Text style={pageStyles.error}>{error}</Text>}
-      <SortModeTabs value={sortMode} onChange={setSortMode} />
+      <SortModeTabs value={sortMode} onChange={selectSortMode} />
+      <View style={styles.toolbar}>
+        <View style={styles.toolbarTabs}>
+          <TabPicker tabs={tabs} value={activeTab} onChange={selectTab} />
+        </View>
+        {groupKeys.length > 1 && <CollapseAllButton allCollapsed={allCollapsed} onPress={toggleAllGroups} />}
+      </View>
       {tiles.length > 0 && (
-        <TileFilters
-          query={query}
-          filter={filter}
-          counts={counts}
-          onQueryChange={setQuery}
-          onFilterChange={setFilter}
-        />
+        <TileSearch query={query} onQueryChange={setQuery} />
       )}
       <SectionList
         sections={allSections}
@@ -159,6 +189,9 @@ const HostPage = () => {
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={COLORS.accent} />}
+        ListFooterComponent={
+          exitedCount > 0 && sortMode !== 'attention' ? <ExitedToggle count={exitedCount} shown={showExited} onPress={toggleShowExited} /> : undefined
+        }
         ListEmptyComponent={
           status === ConnectionStatus.Ready ? <Text style={pageStyles.body}>{emptyMessage}</Text> : undefined
         }

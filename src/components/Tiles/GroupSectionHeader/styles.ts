@@ -4,33 +4,35 @@ import { COLORS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   container: {
-    paddingTop: 16,
-    paddingBottom: 4,
-    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingHorizontal: 8,
     backgroundColor: COLORS.window
   },
   workspace: {
-    fontSize: 13,
+    fontSize: 14,
+    paddingTop: 8,
+    paddingBottom: 4,
     fontWeight: '600',
-    color: COLORS.text,
-    paddingBottom: 4
+    color: COLORS.text
   },
   row: {
-    gap: 6,
+    gap: 8,
+    minHeight: 32,
     alignItems: 'center',
     flexDirection: 'row'
   },
   title: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.5,
     color: COLORS.dim,
     textTransform: 'uppercase'
   },
   count: {
-    fontSize: 11,
-    color: COLORS.faint
+    fontSize: 12,
+    color: COLORS.faint,
+    fontVariant: ['tabular-nums']
   },
   dot: {
     width: 6,

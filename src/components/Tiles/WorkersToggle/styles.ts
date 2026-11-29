@@ -6,7 +6,7 @@ export default StyleSheet.create({
   container: {
     paddingTop: 16,
     paddingBottom: 4,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
     backgroundColor: COLORS.window
   },
   row: {
