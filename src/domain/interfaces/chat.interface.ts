@@ -60,6 +60,12 @@ export type PromptAnswer =
   | { action: 'approve'; mode: PlanMode }
   | { action: 'revise'; feedback: string };
 
+export interface ChatContext {
+  tokens?: number;
+  percent?: number;
+  window?: number;
+}
+
 export interface ChatHistory {
   reset: boolean;
   offset: number;
@@ -68,6 +74,7 @@ export interface ChatHistory {
   live?: LiveState | null;
   model?: string | null;
   effort?: string | null;
+  context?: ChatContext | null;
   status: AgentStatus | null;
   prompt?: Partial<AgentPrompt> | null;
 }

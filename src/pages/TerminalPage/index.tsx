@@ -14,9 +14,12 @@ import TileToolbar from '~/components/Terminal/TileToolbar';
 import AgentChat from '~/components/Chat/AgentChat';
 import Composer from '~/components/Terminal/Composer';
 import StatusDot from '~/components/commons/StatusDot';
+import UsageSheet from '~/components/Chat/UsageSheet';
+import ContextRing from '~/components/Chat/ContextRing';
 import TerminalView from '~/components/Terminal/TerminalView';
 import { useAgentChat } from '~/usecase/hooks/useAgentChat';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
+import { useAgentUsage } from '~/usecase/hooks/useAgentUsage';
 import { useAttachments } from '~/usecase/hooks/useAttachments';
 import { AGENT_KEYS, isChatAgent } from '~/usecase/util/constants';
 import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
@@ -38,8 +41,10 @@ const TerminalPage = () => {
   const [view, setView] = React.useState<TermView>(agent ? 'grid' : 'text');
   const [error, setError] = React.useState<string | null>(null);
   const [toolbarOpen, setToolbarOpen] = React.useState(false);
+  const [usageOpen, setUsageOpen] = React.useState(false);
   const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, upload } = useAttachments(client, tile);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
+  const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
   useForegroundTile(tile);
 
   const sendKey = React.useCallback(
@@ -79,6 +84,11 @@ const TerminalPage = () => {
   const openFiles = () => router.push({ pathname: '/files', params: { host, tile, title } });
 
   const toggleToolbar = () => setToolbarOpen((current) => !current);
+  const openUsage = () => {
+    usage.refresh();
+    setUsageOpen(true);
+  };
+  const closeUsage = () => setUsageOpen(false);
 
   const actions: ToolbarAction[] = [
     chatAvailable && { icon: showChat ? 'terminal' : 'message-square', label: showChat ? 'Terminal' : 'Chat', onPress: toggleView },
@@ -90,6 +100,9 @@ const TerminalPage = () => {
 
   const renderHeaderRight = () => (
     <View style={styles.headerRight}>
+      {chatAvailable && chat.context && (
+        <ContextRing context={chat.context} onPress={openUsage} />
+      )}
       <StatusDot status={status} />
       {actions.length > 0 && (
         <IconButton
@@ -113,6 +126,15 @@ const TerminalPage = () => {
       )}
       {(error ?? attachError) && <Text style={pageStyles.error}>{error ?? attachError}</Text>}
       {interactive && <KeyBar onKey={sendKey} />}
+      <UsageSheet
+        visible={usageOpen}
+        context={chat.context}
+        windows={usage.data}
+        error={usage.error}
+        loading={usage.loading}
+        onClose={closeUsage}
+        onRefresh={usage.refresh}
+      />
       {interactive && (
         <Composer
           onSubmit={submit}
