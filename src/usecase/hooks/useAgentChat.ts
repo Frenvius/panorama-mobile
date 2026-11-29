@@ -4,7 +4,7 @@ import type { ChatItem, LiveState, AgentPrompt, AgentStatus, ChatHistory, Prompt
 import React from 'react';
 
 import { AGENT_KEYS } from '~/usecase/util/constants';
-import { toChatEntries, visibleLive, toAgentPrompt } from '~/usecase/converter/chat.converter';
+import { toChatEntries, visibleLive, toAgentPrompt, appendChatItems } from '~/usecase/converter/chat.converter';
 
 const MAX_ITEMS = 600;
 
@@ -27,8 +27,8 @@ export const useAgentChat = (client: PanoramaClient | null, tileId: string) => {
       setStatus(history.status);
       setPrompt(toAgentPrompt(history.prompt));
       if (history.live !== undefined) setLive(history.live);
-      if (history.reset) setItems(history.items);
-      else if (history.items.length > 0) setItems((prev) => [...prev, ...history.items].slice(-MAX_ITEMS));
+      if (history.reset) setItems(appendChatItems([], history.items));
+      else if (history.items.length > 0) setItems((prev) => appendChatItems(prev, history.items).slice(-MAX_ITEMS));
     };
 
     const onError = (e: Error) => setError(e.message);

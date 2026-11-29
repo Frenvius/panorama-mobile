@@ -13,6 +13,23 @@ export const visibleLive = (live: LiveState | null, entries: ChatEntry[]): LiveS
   return recorded ? null : live;
 };
 
+const entryId = (item: ChatItem): string => item.id.split(':')[0];
+
+const rewoundIndex = (items: ChatItem[], next: ChatItem): number => {
+  if (next.kind !== 'user' || !next.parent) return -1;
+  return items.findIndex((p) => p.kind === 'user' && p.parent === next.parent && entryId(p) !== entryId(next));
+};
+
+export const appendChatItems = (prev: ChatItem[], incoming: ChatItem[]): ChatItem[] => {
+  const out = [...prev];
+  for (const item of incoming) {
+    const fork = rewoundIndex(out, item);
+    if (fork !== -1) out.length = fork;
+    out.push(item);
+  }
+  return out;
+};
+
 export const toChatEntries = (items: ChatItem[]): ChatEntry[] => {
   const results = new Map<string, Extract<ChatItem, { kind: 'toolResult' }>>();
   items.forEach((item) => {
