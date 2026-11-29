@@ -100,10 +100,11 @@ const TerminalPage = () => {
 
   const renderHeaderRight = () => (
     <View style={styles.headerRight}>
-      {chatAvailable && chat.context && (
+      {chatAvailable && chat.context ? (
         <ContextRing context={chat.context} onPress={openUsage} />
+      ) : (
+        <StatusDot status={status} />
       )}
-      <StatusDot status={status} />
       {actions.length > 0 && (
         <IconButton
           icon={toolbarOpen ? 'chevron-up' : 'chevron-down'}

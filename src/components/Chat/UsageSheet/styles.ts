@@ -1,8 +1,6 @@
-import { Dimensions, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { COLORS } from '~/usecase/util/constants';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default StyleSheet.create({
   root: {
@@ -21,6 +19,7 @@ export default StyleSheet.create({
     paddingHorizontal: 16,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+    overflow: 'hidden',
     backgroundColor: COLORS.raised
   },
   handle: {
@@ -49,7 +48,7 @@ export default StyleSheet.create({
     color: COLORS.strong
   },
   scroll: {
-    maxHeight: SCREEN_HEIGHT * 0.8
+    flex: 1
   },
   sectionLabel: {
     fontSize: 12,

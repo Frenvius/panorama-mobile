@@ -12,8 +12,8 @@ interface ContextRingProps {
   onPress: () => void;
 }
 
-const SIZE = 24;
-const STROKE = 3;
+const SIZE = 18;
+const STROKE = 2.5;
 const HIT = 40;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
