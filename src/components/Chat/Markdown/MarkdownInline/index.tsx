@@ -1,6 +1,7 @@
 import type { MarkedToken } from 'marked';
 
 import React from 'react';
+import { usePrefs } from '~/usecase/context/PrefsContext';
 import { Text, Linking } from 'react-native';
 
 import { asMarkedTokens } from '~/usecase/converter/markdown.converter';
@@ -13,7 +14,7 @@ interface MarkdownInlineProps {
 
 const openLink = (href: string) => () => void Linking.openURL(href);
 
-const renderToken = (token: MarkedToken, key: number): React.ReactNode => {
+const renderToken = (fontSize: number) => (token: MarkedToken, key: number): React.ReactNode => {
   switch (token.type) {
     case 'text':
       return token.tokens ? <MarkdownInline key={key} tokens={asMarkedTokens(token.tokens)} /> : token.text;
@@ -25,7 +26,7 @@ const renderToken = (token: MarkedToken, key: number): React.ReactNode => {
       return token.checked ? '[x] ' : '[ ] ';
     case 'codespan':
       return (
-        <Text key={key} style={styles.codespan}>
+        <Text key={key} style={[styles.codespan, { fontSize: 13 * fontSize / 15 }]}>
           {token.text}
         </Text>
       );
@@ -60,6 +61,9 @@ const renderToken = (token: MarkedToken, key: number): React.ReactNode => {
   }
 };
 
-const MarkdownInline = ({ tokens }: MarkdownInlineProps) => <>{tokens.map(renderToken)}</>;
+const MarkdownInline = ({ tokens }: MarkdownInlineProps) => {
+  const { prefs } = usePrefs();
+  return <>{tokens.map(renderToken(prefs.chatFontSize))}</>;
+};
 
 export default MarkdownInline;

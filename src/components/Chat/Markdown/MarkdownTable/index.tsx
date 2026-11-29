@@ -1,6 +1,7 @@
 import type { Tokens } from 'marked';
 
 import React from 'react';
+import { usePrefs } from '~/usecase/context/PrefsContext';
 import { View, Text, ScrollView } from 'react-native';
 
 import MarkdownInline from '~/components/Chat/Markdown/MarkdownInline';
@@ -23,12 +24,13 @@ const columnWidths = (table: Tokens.Table) =>
   });
 
 const MarkdownTable = ({ table }: MarkdownTableProps) => {
+  const { prefs } = usePrefs();
   const widths = React.useMemo(() => columnWidths(table), [table]);
 
   const renderRow = (cells: Tokens.TableCell[], key: number) => (
     <View key={key} style={[styles.row, key === 0 && styles.headerRow]}>
       {cells.map((cell, column) => (
-        <Text key={column} selectable style={[styles.cell, cell.header && styles.headerCell, { width: widths[column] }]}>
+        <Text key={column} selectable style={[styles.cell, cell.header && styles.headerCell, { width: widths[column] * prefs.chatFontSize / 15, fontSize: 13 * prefs.chatFontSize / 15, lineHeight: 18 * prefs.chatFontSize / 15 }]}>
           <MarkdownInline tokens={asMarkedTokens(cell.tokens)} />
         </Text>
       ))}

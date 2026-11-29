@@ -1,11 +1,13 @@
 import type { FileEntry } from '~/domain/interfaces/file.interface';
 
 import React from 'react';
-import { View, Text, FlatList, RefreshControl } from 'react-native';
+import { View, Text, FlatList, RefreshControl, Alert } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import pageStyles from '~/styles/page.styles';
+import CopyFeedback from '~/components/commons/CopyFeedback';
+import { useCopyText } from '~/usecase/hooks/useCopyText';
 import FileEntryRow from '~/components/Files/FileEntryRow';
 import { COLORS } from '~/usecase/util/constants';
 import { useFileList } from '~/usecase/hooks/useFiles';
@@ -17,6 +19,7 @@ import styles from './styles';
 type FilesParams = { host: string; tile: string; title: string; path?: string };
 
 const FilesPage = () => {
+  const { copied, copy } = useCopyText();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { host, tile, title, path = '' } = useLocalSearchParams<FilesParams>();
@@ -31,6 +34,12 @@ const FilesPage = () => {
     },
     [router, host, tile, title, path]
   );
+
+  const showActions = (entry: FileEntry) => Alert.alert(entry.name, undefined, [
+    { text: 'Copy name', onPress: () => void copy(entry.name) },
+    { text: 'Copy relative path', onPress: () => void copy(childPath(path, entry.name)) },
+    { text: 'Cancel', style: 'cancel' }
+  ]);
 
   const renderHeader = () => (
     <View style={styles.header}>
@@ -50,13 +59,14 @@ const FilesPage = () => {
   return (
     <View style={[pageStyles.screen, { paddingBottom: insets.bottom }]}>
       <Stack.Screen options={{ title: path ? path.split('/').pop() : `Files · ${title}` }} />
+      <CopyFeedback visible={copied} />
       {error && <Text style={pageStyles.error}>{error}</Text>}
       <FlatList
         data={listing?.entries ?? []}
         keyExtractor={(entry) => entry.name}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
-        renderItem={({ item }) => <FileEntryRow entry={item} onOpen={openEntry} />}
+        renderItem={({ item }) => <FileEntryRow entry={item} onOpen={openEntry} onActions={showActions} />}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.accent} />}
       />
     </View>

@@ -1,6 +1,7 @@
 import type { LiveState } from '~/domain/interfaces/chat.interface';
 
 import React from 'react';
+import { usePrefs } from '~/usecase/context/PrefsContext';
 import { View, Text, ActivityIndicator } from 'react-native';
 
 import ChatMessage from '~/components/Chat/ChatMessage';
@@ -15,6 +16,7 @@ interface LiveBlockProps {
 const THINKING_TAIL = 600;
 
 const LiveBlock = ({ live }: LiveBlockProps) => {
+  const { prefs } = usePrefs();
   if (live.phase === 'text') return <ChatMessage text={live.text} fromUser={false} />;
 
   const label = live.phase === 'tool' ? `Preparing ${live.tool ?? 'tool'}` : 'Thinking';
@@ -26,7 +28,7 @@ const LiveBlock = ({ live }: LiveBlockProps) => {
         <ActivityIndicator size="small" color={COLORS.dim} />
         <Text style={styles.label}>{label}</Text>
       </View>
-      {thought.length > 0 && <Text style={styles.thought}>{thought}</Text>}
+      {thought.length > 0 && <Text style={[styles.thought, { fontSize: 13 * prefs.chatFontSize / 15, lineHeight: 19 * prefs.chatFontSize / 15 }]}>{thought}</Text>}
     </View>
   );
 };

@@ -25,6 +25,8 @@ export interface ComposerAttachments {
 interface ComposerProps {
   placeholder: string;
   onStop?: () => void;
+  inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
+  onModifiedInput?: (text: string) => boolean;
   attachments?: ComposerAttachments;
   onSubmit: (text: string) => Promise<boolean>;
 }
@@ -39,7 +41,7 @@ const useTween = (target: number) => {
   return value;
 };
 
-const Composer = ({ placeholder, attachments, onStop, onSubmit }: ComposerProps) => {
+const Composer = ({ placeholder, attachments, onStop, onSubmit, inputRef, onModifiedInput }: ComposerProps) => {
   const [text, setText] = React.useState('');
   const [sending, setSending] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
@@ -73,6 +75,17 @@ const Composer = ({ placeholder, attachments, onStop, onSubmit }: ComposerProps)
   const addFile = () => attachments?.onAddFile();
   const addFromCamera = () => attachments?.onAddImage('camera');
   const addFromLibrary = () => attachments?.onAddImage('library');
+  const changeText = (value: string) => {
+    if (!onModifiedInput) return setText(value);
+    let start = 0;
+    while (start < text.length && start < value.length && text[start] === value[start]) start++;
+    let end = 0;
+    while (end < text.length - start && end < value.length - start && text[text.length - 1 - end] === value[value.length - 1 - end]) end++;
+    const inserted = value.slice(start, value.length - end);
+    const first = Array.from(inserted)[0];
+    if (first && onModifiedInput(first)) setText(value.slice(0, start) + inserted.slice(first.length) + value.slice(value.length - end));
+    else setText(value);
+  };
 
   return (
     <View style={styles.wrapper}>
@@ -91,12 +104,13 @@ const Composer = ({ placeholder, attachments, onStop, onSubmit }: ComposerProps)
           </ScalePress>
         )}
         <TextInput
+          ref={inputRef}
           multiline
           value={text}
           style={styles.input}
           autoCorrect={false}
           autoCapitalize="none"
-          onChangeText={setText}
+          onChangeText={changeText}
           placeholderTextColor={COLORS.dim}
           placeholder={onStop ? 'Add to queue' : placeholder}
         />

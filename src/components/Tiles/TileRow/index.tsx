@@ -23,11 +23,13 @@ const baseName = (path: string | null | undefined): string | null =>
 
 interface TileRowProps {
   tile: RemoteTile;
-  onOpen: (tile: RemoteTile) => void;
+  unread?: boolean;
   contextLabel?: string | null;
+  onOpen: (tile: RemoteTile) => void;
+  onLongPress?: (tile: RemoteTile) => void;
 }
 
-const TileRow = ({ tile, onOpen, contextLabel }: TileRowProps) => {
+const TileRow = ({ tile, unread, onOpen, onLongPress, contextLabel }: TileRowProps) => {
   const isCanvas = tile.kind === 'canvas';
   const canPress = !isCanvas || Boolean(tile.filePath);
   const badge = tileStatusBadge(tile);
@@ -39,11 +41,17 @@ const TileRow = ({ tile, onOpen, contextLabel }: TileRowProps) => {
   const driftedLabel = tile.group?.drifted ? baseName(tile.cwd) : null;
 
   const handlePress = () => onOpen(tile);
+  const handleLongPress = () => onLongPress?.(tile);
 
   return (
     <Pressable
       onPress={canPress ? handlePress : undefined}
-      style={({ pressed }) => [styles.row, !canPress && styles.rowDimmed, pressed && canPress && styles.pressed]}
+      onLongPress={onLongPress ? handleLongPress : undefined}
+      style={({ pressed }) => [
+        styles.row,
+        !canPress && styles.rowDimmed,
+        pressed && (canPress || Boolean(onLongPress)) && styles.pressed
+      ]}
     >
       <View style={styles.header}>
         {isCanvas ? (
@@ -51,7 +59,10 @@ const TileRow = ({ tile, onOpen, contextLabel }: TileRowProps) => {
         ) : (
           <View style={[styles.ring, { borderColor: tileDotColor(tile) }]} />
         )}
-        <Text style={[styles.title, !tile.alive && !isCanvas && styles.exited]} numberOfLines={1}>
+        <Text
+          style={[styles.title, unread && styles.titleUnread, !tile.alive && !isCanvas && styles.exited]}
+          numberOfLines={1}
+        >
           {tileLabel(tile)}
         </Text>
         {tile.group?.outside && (
@@ -63,6 +74,7 @@ const TileRow = ({ tile, onOpen, contextLabel }: TileRowProps) => {
           </Text>
         )}
         {age && <Text style={styles.age}>{age}</Text>}
+        {unread && <View style={styles.unreadDot} />}
       </View>
       {subtitle.length > 0 && (
         <View style={styles.subtitleRow}>

@@ -1,6 +1,7 @@
 import type { Tokens, MarkedToken } from 'marked';
 
 import React from 'react';
+import { usePrefs } from '~/usecase/context/PrefsContext';
 import { View, Text } from 'react-native';
 
 import CodeBlock from '~/components/Chat/CodeBlock';
@@ -22,6 +23,8 @@ const renderBlocks = (tokens: unknown[] | undefined) =>
   asMarkedTokens(tokens).map((child, i) => <MarkdownBlock key={i} token={child} />);
 
 const MarkdownBlock = ({ token }: MarkdownBlockProps) => {
+  const { prefs } = usePrefs();
+  const scale = prefs.chatFontSize / 15;
   switch (token.type) {
     case 'space':
       return null;
@@ -34,13 +37,13 @@ const MarkdownBlock = ({ token }: MarkdownBlockProps) => {
     case 'paragraph':
     case 'text':
       return (
-        <Text selectable style={styles.prose}>
+        <Text selectable style={[styles.prose, { fontSize: 15 * scale, lineHeight: 22 * scale }]}>
           {token.tokens ? <MarkdownInline tokens={asMarkedTokens(token.tokens)} /> : token.text}
         </Text>
       );
     case 'heading':
       return (
-        <Text selectable style={[styles.prose, styles.heading, HEADING_STYLES[token.depth - 1]]}>
+        <Text selectable style={[styles.prose, styles.heading, HEADING_STYLES[token.depth - 1], { fontSize: (token.depth === 1 ? 20 : token.depth === 2 ? 18 : token.depth === 3 ? 16 : 15) * scale, lineHeight: (token.depth === 1 ? 28 : token.depth === 2 ? 26 : token.depth === 3 ? 24 : 22) * scale }]}>
           <MarkdownInline tokens={asMarkedTokens(token.tokens)} />
         </Text>
       );
@@ -51,7 +54,7 @@ const MarkdownBlock = ({ token }: MarkdownBlockProps) => {
         <View style={styles.list}>
           {token.items.map((item, i) => (
             <View key={i} style={styles.item}>
-              <Text style={[styles.prose, styles.marker]}>{listMarker(token, i)}</Text>
+              <Text style={[styles.prose, styles.marker, { fontSize: 15 * scale, lineHeight: 22 * scale }]}>{listMarker(token, i)}</Text>
               <View style={styles.itemBody}>{renderBlocks(item.tokens)}</View>
             </View>
           ))}
@@ -59,7 +62,7 @@ const MarkdownBlock = ({ token }: MarkdownBlockProps) => {
       );
     default:
       return (
-        <Text selectable style={styles.prose}>
+        <Text selectable style={[styles.prose, { fontSize: 15 * scale, lineHeight: 22 * scale }]}>
           {token.raw.trim()}
         </Text>
       );

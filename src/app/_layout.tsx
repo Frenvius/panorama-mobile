@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { COLORS } from '~/usecase/util/constants';
 import { HostsProvider } from '~/usecase/context/HostsContext';
+import { PrefsProvider } from '~/usecase/context/PrefsContext';
 
 const SCREEN_OPTIONS = {
   headerShadowVisible: false,
@@ -15,10 +16,12 @@ const SCREEN_OPTIONS = {
 };
 
 const RootLayout = () => (
+  <PrefsProvider>
   <HostsProvider>
     <StatusBar style="light" />
     <Stack screenOptions={SCREEN_OPTIONS} />
   </HostsProvider>
+  </PrefsProvider>
 );
 
 export default RootLayout;

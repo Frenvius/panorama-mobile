@@ -3,7 +3,7 @@ import type { TermView } from '~/domain/interfaces/frame.interface';
 import type { ToolbarAction } from '~/components/Terminal/TileToolbar';
 
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, TextInput, Keyboard, Alert } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,6 +17,11 @@ import StatusDot from '~/components/commons/StatusDot';
 import UsageSheet from '~/components/Chat/UsageSheet';
 import ContextRing from '~/components/Chat/ContextRing';
 import TerminalView from '~/components/Terminal/TerminalView';
+import QuickCommands from '~/components/Terminal/QuickCommands';
+import type { QuickCommand } from '~/domain/interfaces/prefs.interface';
+import { useTiles } from '~/usecase/hooks/useTiles';
+import { useMarkTileRead } from '~/usecase/hooks/useTileState';
+import { commandInput } from '~/usecase/converter/quickCommand.converter';
 import { useAgentChat } from '~/usecase/hooks/useAgentChat';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useAgentUsage } from '~/usecase/hooks/useAgentUsage';
@@ -24,6 +29,8 @@ import { useAttachments } from '~/usecase/hooks/useAttachments';
 import { AGENT_KEYS, isChatAgent } from '~/usecase/util/constants';
 import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
 import { useForegroundTile } from '~/usecase/hooks/useForegroundTile';
+import { readText } from '~/adapter/clipboard';
+import { encodeTerminalKey } from '~/usecase/util/encodeTerminalKey';
 
 import styles from './styles';
 
@@ -42,6 +49,13 @@ const TerminalPage = () => {
   const [error, setError] = React.useState<string | null>(null);
   const [toolbarOpen, setToolbarOpen] = React.useState(false);
   const [usageOpen, setUsageOpen] = React.useState(false);
+  const [commandsOpen, setCommandsOpen] = React.useState(false);
+  const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [modifiers, setModifiers] = React.useState({ ctrl: 0, alt: 0, shift: 0 });
+  const modifierRef = React.useRef(modifiers);
+  const { tiles } = useTiles(client, status);
+  useMarkTileRead(host, tile, tiles);
+  const currentTile = tiles.find((item) => item.tileId === tile);
   const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, upload } = useAttachments(client, tile);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
   const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
@@ -53,6 +67,42 @@ const TerminalPage = () => {
     },
     [client, tile]
   );
+
+  const toggleModifier = (key: 'ctrl' | 'alt' | 'shift') => {
+    const next = { ...modifierRef.current, [key]: (modifierRef.current[key] + 1) % 3 };
+    modifierRef.current = next;
+    setModifiers(next);
+  };
+  const sendModifiedKey = (key: string) => {
+    const current = modifierRef.current;
+    const active = Boolean(current.ctrl || current.alt || current.shift);
+    sendKey(encodeTerminalKey(key, { ctrl: current.ctrl > 0, alt: current.alt > 0, shift: current.shift > 0 }));
+    const next = { ctrl: current.ctrl === 1 ? 0 : current.ctrl, alt: current.alt === 1 ? 0 : current.alt, shift: current.shift === 1 ? 0 : current.shift };
+    modifierRef.current = next;
+    setModifiers(next);
+    return active;
+  };
+  const sendModifiedInput = (key: string) => {
+    if (!modifierRef.current.ctrl && !modifierRef.current.alt && !modifierRef.current.shift) return false;
+    return sendModifiedKey(key);
+  };
+  const toggleKeyboard = () => {
+    if (Keyboard.isVisible()) {
+      inputRef.current?.blur();
+      Keyboard.dismiss();
+    } else inputRef.current?.focus();
+  };
+  const paste = () => {
+    void readText().then((text) => {
+      if (!text) return;
+      const lines = text.split(/\r\n|\r|\n/).length;
+      if (lines === 1) sendKey(text);
+      else Alert.alert(`Paste ${lines} lines into the terminal?`, undefined, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Paste', onPress: () => sendKey(text) }
+      ]);
+    }).catch((e: unknown) => setError(String(e)));
+  };
 
   const submit = React.useCallback(
     async (text: string): Promise<boolean> => {
@@ -75,6 +125,16 @@ const TerminalPage = () => {
     [client, tile, agent, upload, clearAttachments]
   );
 
+  const sendPrompt = async (text: string) => {
+    if (!client) return;
+    try {
+      await client.request('agent.send', { tileId: tile, text });
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   const interrupt = () => sendKey(AGENT_KEYS.interrupt);
   const toggleView = () => setShowChat((current) => !current);
   const openTerminal = () => setShowChat(false);
@@ -89,13 +149,19 @@ const TerminalPage = () => {
     setUsageOpen(true);
   };
   const closeUsage = () => setUsageOpen(false);
+  const runCommand = (command: QuickCommand) => {
+    setCommandsOpen(false);
+    if (command.kind === 'prompt' && agent) void sendPrompt(command.text);
+    else sendKey(commandInput(command));
+  };
 
   const actions: ToolbarAction[] = [
     chatAvailable && { icon: showChat ? 'terminal' : 'message-square', label: showChat ? 'Terminal' : 'Chat', onPress: toggleView },
     !agent && { icon: view === 'text' ? 'grid' : 'align-left', label: view === 'text' ? 'Grid' : 'Text', onPress: toggleLayout },
     interactive && { icon: 'play', label: 'Run', onPress: openRun },
     interactive && { icon: 'git-branch', label: 'Git', onPress: openGit },
-    interactive && { icon: 'folder', label: 'Files', onPress: openFiles }
+    interactive && { icon: 'folder', label: 'Files', onPress: openFiles },
+    interactive && { icon: 'zap', label: 'Commands', onPress: () => setCommandsOpen(true) }
   ].filter((action): action is ToolbarAction => Boolean(action));
 
   const renderHeaderRight = () => (
@@ -126,7 +192,7 @@ const TerminalPage = () => {
         <TerminalView client={client} tileId={tile} view={view} />
       )}
       {(error ?? attachError) && <Text style={pageStyles.error}>{error ?? attachError}</Text>}
-      {interactive && <KeyBar onKey={sendKey} />}
+      {interactive && <KeyBar onKey={sendModifiedKey} modifiers={modifiers} onModifier={toggleModifier} onKeyboard={toggleKeyboard} onPaste={paste} />}
       <UsageSheet
         visible={usageOpen}
         context={chat.context}
@@ -136,8 +202,11 @@ const TerminalPage = () => {
         onClose={closeUsage}
         onRefresh={usage.refresh}
       />
+      <QuickCommands visible={commandsOpen} onClose={() => setCommandsOpen(false)} onRun={runCommand} projectPath={currentTile?.group?.path ?? currentTile?.cwd ?? undefined} cwd={currentTile?.cwd ?? undefined} />
       {interactive && (
         <Composer
+          inputRef={inputRef}
+          onModifiedInput={sendModifiedInput}
           onSubmit={submit}
           onStop={chat.busy ? interrupt : undefined}
           placeholder={agent ? `Message ${agent}` : 'Type a command'}

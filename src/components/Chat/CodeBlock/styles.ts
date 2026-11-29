@@ -18,6 +18,12 @@ export default StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.raised
   },
+  toggle: {
+    flex: 1,
+    gap: 8,
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
   lang: {
     flex: 1,
     fontSize: 12,

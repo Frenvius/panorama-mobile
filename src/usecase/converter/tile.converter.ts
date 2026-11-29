@@ -186,9 +186,10 @@ export interface TileSection {
 interface SplitOptions {
   query: string;
   showExited: boolean;
-  tabKey?: string | null;
-  showFinishedWorkers: boolean;
   sortMode?: SortMode;
+  tabKey?: string | null;
+  pinnedIds?: Set<string>;
+  showFinishedWorkers: boolean;
 }
 
 interface SplitResult {
@@ -329,9 +330,10 @@ const buildAttentionSections = (
 };
 
 export const splitTileSections = (tiles: RemoteTile[], options: SplitOptions): SplitResult => {
-  const { query, showExited, tabKey, showFinishedWorkers, sortMode = 'projects' } = options;
+  const { query, showExited, tabKey, pinnedIds, showFinishedWorkers, sortMode = 'projects' } = options;
   const searchWorkers = (items: RemoteTile[]) => searchTiles(items, query);
   const apply = (items: RemoteTile[]) => (showExited ? items : items.filter((t) => !isExitedTile(t)));
+  const isPinned = (tile: RemoteTile) => Boolean(pinnedIds?.has(tile.tileId));
 
   const workerTiles = tiles.filter((t) => t.worker != null);
   const nonWorkerTiles = searchTiles(
@@ -340,22 +342,33 @@ export const splitTileSections = (tiles: RemoteTile[], options: SplitOptions): S
   );
   const exitedCount = nonWorkerTiles.filter(isExitedTile).length;
 
-  let sections: TileSection[];
-  if (sortMode === 'recent') {
-    sections = buildRecentSections(nonWorkerTiles, apply);
-  } else if (sortMode === 'attention') {
-    sections = buildAttentionSections(nonWorkerTiles, apply);
-  } else {
-    sections = buildProjectsSections(nonWorkerTiles, apply);
-  }
-
   const runningWorkers = workerTiles.filter((t) => t.worker!.status === 'running');
   const visibleWorkers = showFinishedWorkers ? workerTiles : runningWorkers;
   const runningWorkerCount = runningWorkers.length;
 
+  const pinnedTiles = sortByLastActivity([
+    ...apply(nonWorkerTiles.filter(isPinned)),
+    ...searchWorkers(visibleWorkers.filter(isPinned))
+  ]);
+  const unpinnedNonWorkers = nonWorkerTiles.filter((t) => !isPinned(t));
+  const unpinnedWorkers = visibleWorkers.filter((t) => !isPinned(t));
+
+  let sections: TileSection[];
+  if (sortMode === 'recent') {
+    sections = buildRecentSections(unpinnedNonWorkers, apply);
+  } else if (sortMode === 'attention') {
+    sections = buildAttentionSections(unpinnedNonWorkers, apply);
+  } else {
+    sections = buildProjectsSections(unpinnedNonWorkers, apply);
+  }
+
+  if (pinnedTiles.length > 0) {
+    sections = [{ key: 'pinned', title: 'Pinned', data: pinnedTiles }, ...sections];
+  }
+
   const runOrder: string[] = [];
   const runMap = new Map<string, { title: string; tiles: RemoteTile[] }>();
-  for (const tile of visibleWorkers) {
+  for (const tile of unpinnedWorkers) {
     const { runId, runTitle } = tile.worker!;
     if (!runOrder.includes(runId)) runOrder.push(runId);
     if (!runMap.has(runId)) runMap.set(runId, { title: runTitle, tiles: [] });

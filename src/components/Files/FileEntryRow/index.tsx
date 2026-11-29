@@ -12,10 +12,11 @@ import styles from './styles';
 interface FileEntryRowProps {
   entry: FileEntry;
   onOpen: (entry: FileEntry) => void;
+  onActions: (entry: FileEntry) => void;
 }
 
-const FileEntryRow = ({ entry, onOpen }: FileEntryRowProps) => (
-  <Pressable onPress={() => onOpen(entry)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+const FileEntryRow = ({ entry, onOpen, onActions }: FileEntryRowProps) => (
+  <Pressable accessibilityRole="button" accessibilityActions={[{ name: 'longpress', label: 'File actions' }]} onAccessibilityAction={() => onActions(entry)} onLongPress={() => onActions(entry)} onPress={() => onOpen(entry)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
     <Feather name={entry.dir ? 'folder' : 'file-text'} size={18} color={entry.dir ? COLORS.accent : COLORS.dim} />
     <Text style={styles.name} numberOfLines={1}>
       {entry.name}

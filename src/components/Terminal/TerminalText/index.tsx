@@ -2,7 +2,8 @@ import type { ListRenderItem } from 'react-native';
 import type { TextLine, TextScreen } from '~/domain/interfaces/frame.interface';
 
 import React from 'react';
-import { FlatList } from 'react-native';
+import { FlatList, PanResponder, View } from 'react-native';
+import { clampFontSize, usePrefs } from '~/usecase/context/PrefsContext';
 
 import TextRow from './TextRow';
 import styles from './styles';
@@ -23,6 +24,35 @@ const rowKey = (row: Row) => row.id;
 
 const TerminalText = ({ screen }: TerminalTextProps) => {
   const { lines, base, cursor } = screen;
+  const { prefs, setPrefs } = usePrefs();
+  const size = React.useRef(prefs.terminalFontSize);
+  size.current = prefs.terminalFontSize;
+  const pinch = React.useRef({ distance: 0, size: 0, active: false });
+  const responder = React.useRef(PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (event) => event.nativeEvent.touches.length === 2,
+    onPanResponderGrant: (event) => {
+      const touches = event.nativeEvent.touches;
+      if (touches.length !== 2) return;
+      pinch.current = { distance: Math.hypot(touches[0].pageX - touches[1].pageX, touches[0].pageY - touches[1].pageY), size: size.current, active: true };
+    },
+    onPanResponderMove: (event) => {
+      const touches = event.nativeEvent.touches;
+      if (!pinch.current.active || touches.length !== 2 || !pinch.current.distance) return;
+      const distance = Math.hypot(touches[0].pageX - touches[1].pageX, touches[0].pageY - touches[1].pageY);
+      size.current = clampFontSize(pinch.current.size * distance / pinch.current.distance);
+      setPrefs({ terminalFontSize: size.current }, false);
+    },
+    onPanResponderEnd: (event) => {
+      if (pinch.current.active && event.nativeEvent.touches.length < 2) {
+        pinch.current.active = false;
+        setPrefs({ terminalFontSize: size.current });
+      }
+    },
+    onPanResponderTerminate: () => {
+      if (pinch.current.active) setPrefs({ terminalFontSize: size.current });
+      pinch.current.active = false;
+    }
+  })).current;
   const newestFirst = React.useMemo(
     () =>
       lines
@@ -32,6 +62,7 @@ const TerminalText = ({ screen }: TerminalTextProps) => {
   );
 
   return (
+    <View style={styles.terminal} {...responder.panHandlers}>
     <FlatList
       inverted
       data={newestFirst}
@@ -41,6 +72,7 @@ const TerminalText = ({ screen }: TerminalTextProps) => {
       contentContainerStyle={styles.list}
       keyboardShouldPersistTaps="handled"
     />
+    </View>
   );
 };
 

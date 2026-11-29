@@ -30,6 +30,16 @@ export default StyleSheet.create({
     letterSpacing: 0.1,
     color: COLORS.text
   },
+  titleUnread: {
+    fontWeight: '600',
+    color: COLORS.strong
+  },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.accent
+  },
   exited: {
     color: COLORS.dim
   },

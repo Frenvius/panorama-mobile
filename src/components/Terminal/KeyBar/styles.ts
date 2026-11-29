@@ -24,6 +24,10 @@ export default StyleSheet.create({
   pressed: {
     backgroundColor: COLORS.border
   },
+  active: {
+    borderColor: COLORS.accent,
+    backgroundColor: COLORS.border
+  },
   label: {
     fontSize: 13,
     color: COLORS.text,

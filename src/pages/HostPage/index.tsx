@@ -17,10 +17,12 @@ import SortModeTabs from '~/components/Tiles/SortModeTabs';
 import ExitedToggle from '~/components/Tiles/ExitedToggle';
 import WorkersToggle from '~/components/Tiles/WorkersToggle';
 import CollapseAllButton from '~/components/Tiles/CollapseAllButton';
+import TileActionSheet from '~/components/Tiles/TileActionSheet';
 import GroupSectionHeader from '~/components/Tiles/GroupSectionHeader';
 import { COLORS } from '~/usecase/util/constants';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import { useTileView } from '~/usecase/hooks/useTileView';
+import { useTileState } from '~/usecase/hooks/useTileState';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useHosts } from '~/usecase/context/HostsContext';
 import { ConnectionStatus } from '~/domain/enums/connection.enum';
@@ -49,8 +51,10 @@ const HostPage = () => {
   const host = hosts.find((h) => h.id === id);
   const banner = STATUS_BANNER[status];
   const [query, setQuery] = React.useState('');
+  const [menuTile, setMenuTile] = React.useState<RemoteTile | null>(null);
   const [workersExpanded, setWorkersExpanded] = React.useState(false);
   const [showFinishedWorkers, setShowFinishedWorkers] = React.useState(false);
+  const { pinnedIds, unreadCount, isUnread, togglePin, markRead, markUnread, markAllRead } = useTileState(id, tiles);
   const {
     tabKey,
     sortMode,
@@ -67,8 +71,8 @@ const HostPage = () => {
   const activeTab = tabs.some((t) => t.key === tabKey) ? tabKey : null;
 
   const { sections, workerSections, runningWorkerCount, exitedCount, hasWorkers } = React.useMemo(
-    () => splitTileSections(tiles, { query, showExited, tabKey: activeTab, showFinishedWorkers, sortMode }),
-    [tiles, query, showExited, activeTab, showFinishedWorkers, sortMode]
+    () => splitTileSections(tiles, { query, showExited, tabKey: activeTab, pinnedIds, showFinishedWorkers, sortMode }),
+    [tiles, query, showExited, activeTab, pinnedIds, showFinishedWorkers, sortMode]
   );
 
   const multiWorkspace = React.useMemo(
@@ -106,13 +110,25 @@ const HostPage = () => {
 
   const openTile = (tile: RemoteTile) => {
     if (tile.kind === 'canvas') {
-      if (tile.filePath) router.push({ pathname: '/file', params: { host: id, tile: tile.tileId, path: tile.filePath } });
+      if (!tile.filePath) return;
+      router.push({ pathname: '/file', params: { host: id, tile: tile.tileId, path: tile.filePath } });
       return;
     }
     router.push({ pathname: '/terminal', params: terminalParams(id, tile) });
   };
 
   const openNewTile = () => router.push({ pathname: '/new-tile', params: { host: id } });
+
+  const openTileMenu = (tile: RemoteTile) => setMenuTile(tile);
+
+  const closeTileMenu = () => setMenuTile(null);
+
+  const handleTogglePin = (tile: RemoteTile) => togglePin(tile.tileId);
+
+  const handleToggleRead = (tile: RemoteTile) => {
+    if (isUnread(tile)) markRead(tile);
+    else markUnread(tile);
+  };
 
   const toggleWorkersExpanded = () => setWorkersExpanded((v) => !v);
 
@@ -121,6 +137,9 @@ const HostPage = () => {
   const renderHeaderRight = () => (
     <View style={styles.headerRight}>
       <StatusDot status={status} />
+      {tiles.length > 0 && (
+        <IconButton icon="check-circle" label="Mark all read" active={unreadCount > 0} onPress={markAllRead} />
+      )}
       {status === ConnectionStatus.Ready && <IconButton icon="plus" label="New terminal" onPress={openNewTile} />}
     </View>
   );
@@ -159,15 +178,17 @@ const HostPage = () => {
     <View style={sortMode === 'projects' && section.groupKind ? styles.nested : undefined}>
       <TileRow
         tile={item}
+        unread={isUnread(item)}
         onOpen={openTile}
-        contextLabel={sortMode !== 'projects' ? tileContextLabel(item, multiWorkspace) : null}
+        onLongPress={openTileMenu}
+        contextLabel={sortMode !== 'projects' || section.key === 'pinned' ? tileContextLabel(item, multiWorkspace) : null}
       />
     </View>
   );
 
   return (
     <View style={[pageStyles.screen, { paddingBottom: insets.bottom }]}>
-      <Stack.Screen options={{ title: host?.name ?? 'Computer', headerRight: renderHeaderRight }} />
+      <Stack.Screen options={{ title: host?.displayName || host?.name || 'Computer', headerRight: renderHeaderRight }} />
       {banner && <Text style={pageStyles.banner}>{banner}</Text>}
       {error && <Text style={pageStyles.error}>{error}</Text>}
       <SortModeTabs value={sortMode} onChange={selectSortMode} />
@@ -195,6 +216,14 @@ const HostPage = () => {
         ListEmptyComponent={
           status === ConnectionStatus.Ready ? <Text style={pageStyles.body}>{emptyMessage}</Text> : undefined
         }
+      />
+      <TileActionSheet
+        tile={menuTile}
+        pinned={menuTile ? pinnedIds.has(menuTile.tileId) : false}
+        unread={menuTile ? isUnread(menuTile) : false}
+        onClose={closeTileMenu}
+        onTogglePin={handleTogglePin}
+        onToggleRead={handleToggleRead}
       />
     </View>
   );

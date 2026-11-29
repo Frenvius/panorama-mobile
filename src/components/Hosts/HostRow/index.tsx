@@ -30,7 +30,7 @@ const HostRow = ({ host, onOpen, onRemove }: HostRowProps) => {
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.text}>
-        <Text style={styles.name}>{host.name}</Text>
+        <Text style={styles.name}>{host.displayName || host.name}</Text>
         <Text style={styles.summary}>{ready ? hostSummary(tiles) : 'Offline'}</Text>
         <Text style={styles.address}>{route}</Text>
       </View>

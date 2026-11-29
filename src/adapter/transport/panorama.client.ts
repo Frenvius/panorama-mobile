@@ -20,6 +20,12 @@ const HEARTBEAT_MS = 15000;
 const RELAY_HEAD_START_MS = 300;
 
 type Json = Record<string, unknown>;
+export interface ConnectionEvent {
+  time: number;
+  endpoint: string;
+  message: string;
+}
+
 type StatusListener = (status: ConnectionStatus) => void;
 
 export interface TermWatcher {
@@ -134,7 +140,7 @@ const handshake = async (endpoint: string, identity: DeviceIdentity, serverKey: 
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const firstHandshake = (endpoints: string[], identity: DeviceIdentity, serverKey: string, intro: Json = { t: 'auth' }): Promise<Attempt> =>
+const firstHandshake = (endpoints: string[], identity: DeviceIdentity, serverKey: string, intro: Json = { t: 'auth' }, log?: (endpoint: string, message: string) => void): Promise<Attempt> =>
   new Promise((resolve, reject) => {
     let winner: Attempt | null = null;
     let failed = 0;
@@ -147,7 +153,15 @@ const firstHandshake = (endpoints: string[], identity: DeviceIdentity, serverKey
     const attempt = async (endpoint: string) => {
       await delay(endpoint.startsWith('wss://') ? RELAY_HEAD_START_MS : 0);
       if (winner) return;
-      const session = await handshake(endpoint, identity, serverKey, intro);
+      log?.(endpoint, 'Connecting');
+      let session: Session;
+      try {
+        session = await handshake(endpoint, identity, serverKey, intro);
+        log?.(endpoint, 'Handshake succeeded');
+      } catch (error) {
+        log?.(endpoint, `Handshake failed: ${error instanceof Error ? error.message.replaceAll(endpoint, endpoint.startsWith('wss://') ? 'relay' : endpoint) : 'unknown error'}`);
+        throw error;
+      }
       if (winner) {
         session.ws.close();
         return;
@@ -210,6 +224,9 @@ export const requestOnce = async <T>(host: PairedHost, identity: DeviceIdentity,
 
 export class PanoramaClient {
   private session: Session | null = null;
+  private endpoint = '';
+  private readonly events: ConnectionEvent[] = [];
+  private readonly eventListeners = new Set<(event: ConnectionEvent) => void>();
   private nextId = 1;
   private retryMs = RETRY_BASE_MS;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -229,6 +246,22 @@ export class PanoramaClient {
     private host: PairedHost,
     private readonly identity: DeviceIdentity
   ) {}
+
+  getEvents(): ConnectionEvent[] {
+    return [...this.events];
+  }
+
+  onEvent(listener: (event: ConnectionEvent) => void): () => void {
+    this.eventListeners.add(listener);
+    return () => this.eventListeners.delete(listener);
+  }
+
+  private log(endpoint: string, message: string) {
+    const event = { time: Date.now(), endpoint: endpoint.startsWith('wss://') ? 'relay' : endpoint || '-', message };
+    this.events.push(event);
+    if (this.events.length > 200) this.events.shift();
+    for (const listener of this.eventListeners) listener(event);
+  }
 
   getStatus(): ConnectionStatus {
     return this.status;
@@ -269,15 +302,24 @@ export class PanoramaClient {
 
   request<T>(method: string, params: Json = {}): Promise<T> {
     const session = this.session;
-    if (!session) return Promise.reject(new Error('not connected'));
+    if (!session) {
+      this.log(this.endpoint, `${method}: not connected`);
+      return Promise.reject(new Error('not connected'));
+    }
     const id = this.nextId++;
-    session.ws.send(toArrayBuffer(session.channel.seal(jsonEnvelope({ t: 'req', id, m: method, p: params }))));
+    try {
+      session.ws.send(toArrayBuffer(session.channel.seal(jsonEnvelope({ t: 'req', id, m: method, p: params }))));
+    } catch (error) {
+      this.log(this.endpoint, `${method}: ${error instanceof Error ? error.message : 'send failed'}`);
+      return Promise.reject(error);
+    }
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
+        this.log(this.endpoint, `${method}: timed out`);
         reject(new Error(`${method} timed out`));
       }, REQUEST_TIMEOUT_MS);
-      this.pending.set(id, { timer, reject, resolve: resolve as (value: unknown) => void });
+      this.pending.set(id, { timer, reject: (error) => { this.log(this.endpoint, `${method}: ${error.message}`); reject(error); }, resolve: resolve as (value: unknown) => void });
     });
   }
 
@@ -346,11 +388,12 @@ export class PanoramaClient {
     const relay = relayEndpoint(this.host.serverKey);
     const endpoints = [...this.host.addresses.map(lanEndpoint), relay];
     try {
-      const { endpoint, session } = await firstHandshake(endpoints, this.identity, this.host.serverKey);
+      const { endpoint, session } = await firstHandshake(endpoints, this.identity, this.host.serverKey, { t: 'auth' }, (endpoint, message) => this.log(endpoint, message));
       if (!this.running) {
         session.ws.close();
         return;
       }
+      this.endpoint = endpoint;
       this.relayed = endpoint === relay;
       if (!this.relayed) this.preferAddress(this.host.addresses[endpoints.indexOf(endpoint)]);
       this.attach(session);
@@ -372,8 +415,9 @@ export class PanoramaClient {
     this.pongTimer = setTimeout(() => {
       this.pongTimer = null;
       if (this.lastHeard >= sentAt) return;
+      this.log(this.endpoint, 'Pong timeout');
       session.ws.close();
-      this.detach(session);
+      this.detach(session, 'pong timeout');
     }, PONG_TIMEOUT_MS);
     this.request('ping').catch(() => undefined);
   }
@@ -384,6 +428,7 @@ export class PanoramaClient {
 
   private scheduleRetry() {
     if (!this.running) return;
+    this.log(this.endpoint, `Reconnect scheduled in ${this.retryMs} ms`);
     this.retryTimer = setTimeout(() => void this.connect(), this.retryMs);
     this.retryMs = Math.min(this.retryMs * 2, RETRY_MAX_MS);
   }
@@ -394,7 +439,7 @@ export class PanoramaClient {
     this.lastHeard = Date.now();
     this.heartbeat = setInterval(() => this.checkAlive(session), HEARTBEAT_MS);
     session.ws.onmessage = (event) => this.receive(session, event.data);
-    session.ws.onclose = () => this.detach(session);
+    session.ws.onclose = (event) => this.detach(session, `code ${event.code}${event.reason ? `: ${event.reason}` : ''}`);
     session.ws.onerror = () => session.ws.close();
     this.setStatus(ConnectionStatus.Ready);
     this.registerPush();
@@ -402,9 +447,10 @@ export class PanoramaClient {
     for (const [tileId, watch] of this.chatWatches) this.subscribeChat(tileId, watch);
   }
 
-  private detach(session: Session) {
+  private detach(session: Session, reason = 'stopped') {
     if (this.session !== session) return;
     this.session = null;
+    this.log(this.endpoint, `Disconnected: ${reason}`);
     if (this.heartbeat) clearInterval(this.heartbeat);
     if (this.pongTimer) clearTimeout(this.pongTimer);
     this.heartbeat = null;

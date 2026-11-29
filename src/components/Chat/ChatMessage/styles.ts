@@ -3,6 +3,17 @@ import { StyleSheet } from 'react-native';
 import { COLORS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
+  modal: {
+    flex: 1,
+    padding: 16,
+    paddingTop: 48,
+    backgroundColor: COLORS.window
+  },
+  close: {
+    color: COLORS.accent,
+    alignSelf: 'flex-end',
+    padding: 8
+  },
   user: {
     maxWidth: '88%',
     paddingVertical: 8,

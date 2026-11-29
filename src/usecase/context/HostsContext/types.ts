@@ -6,6 +6,7 @@ export interface HostsContextValue {
   ready: boolean;
   hosts: PairedHost[];
   removeHost: (id: string) => void;
+  renameHost: (id: string, name: string) => void;
   clientFor: (id: string) => PanoramaClient | null;
   pair: (offer: PairingOffer) => Promise<PairedHost>;
 }

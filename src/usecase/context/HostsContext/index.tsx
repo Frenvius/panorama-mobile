@@ -66,7 +66,7 @@ export const HostsProvider = ({ children }: HostsProviderProps) => {
       const paired = await pairWithOffer(offer, identity, deviceName());
       const host: PairedHost = { ...paired, id: hostIdFromKey(paired.serverKey) };
       dropClient(host.id);
-      updateHosts((prev) => [...prev.filter((h) => h.id !== host.id), host]);
+      updateHosts((prev) => [...prev.filter((h) => h.id !== host.id), { ...host, displayName: prev.find((h) => h.id === host.id)?.displayName }]);
       return host;
     },
     [identity, updateHosts]
@@ -79,6 +79,10 @@ export const HostsProvider = ({ children }: HostsProviderProps) => {
     },
     [updateHosts]
   );
+
+  const renameHost = React.useCallback((id: string, name: string) => {
+    updateHosts((prev) => prev.map((host) => host.id === id ? { ...host, displayName: name.trim() || undefined } : host));
+  }, [updateHosts]);
 
   const clientFor = React.useCallback(
     (id: string): PanoramaClient | null => {
@@ -95,8 +99,8 @@ export const HostsProvider = ({ children }: HostsProviderProps) => {
   );
 
   const value = React.useMemo(
-    () => ({ hosts, pair, removeHost, clientFor, ready: identity !== null }),
-    [hosts, pair, removeHost, clientFor, identity]
+    () => ({ hosts, pair, removeHost, renameHost, clientFor, ready: identity !== null }),
+    [hosts, pair, removeHost, renameHost, clientFor, identity]
   );
 
   return <HostsContext.Provider value={value}>{children}</HostsContext.Provider>;
