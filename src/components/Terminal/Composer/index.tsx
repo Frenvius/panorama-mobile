@@ -1,18 +1,25 @@
-import type { ImageSource, PickedImage } from '~/domain/interfaces/attachment.interface';
+import type { ImageSource, PickedFile, PickedImage } from '~/domain/interfaces/attachment.interface';
 
 import React from 'react';
-import { View, Text, TextInput, Pressable } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { View, Animated, TextInput, LayoutAnimation } from 'react-native';
 
-import IconButton from '~/components/commons/IconButton';
+import ScalePress from '~/components/commons/ScalePress';
+import AttachSheet from '~/components/Terminal/AttachSheet';
 import AttachmentStrip from '~/components/Terminal/AttachmentStrip';
 import { COLORS } from '~/usecase/util/constants';
 
 import styles from './styles';
 
 export interface ComposerAttachments {
+  files: PickedFile[];
   images: PickedImage[];
-  onAdd: (source: ImageSource) => void;
-  onRemove: (uri: string) => void;
+  model: string | null;
+  effort: string | null;
+  onAddFile: () => void;
+  onRemoveFile: (uri: string) => void;
+  onRemoveImage: (uri: string) => void;
+  onAddImage: (source: ImageSource) => void;
 }
 
 interface ComposerProps {
@@ -22,14 +29,38 @@ interface ComposerProps {
   onSubmit: (text: string) => Promise<boolean>;
 }
 
+const FADE_MS = 160;
+
+const useTween = (target: number) => {
+  const value = React.useRef(new Animated.Value(target)).current;
+  React.useEffect(() => {
+    Animated.timing(value, { toValue: target, duration: FADE_MS, useNativeDriver: true }).start();
+  }, [value, target]);
+  return value;
+};
+
 const Composer = ({ placeholder, attachments, onStop, onSubmit }: ComposerProps) => {
   const [text, setText] = React.useState('');
   const [sending, setSending] = React.useState(false);
-  const hasImages = (attachments?.images.length ?? 0) > 0;
-  const showStop = onStop && !text.trim() && !hasImages;
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+
+  const attachmentCount = (attachments?.images.length ?? 0) + (attachments?.files.length ?? 0);
+  const canSend = text.trim().length > 0 || attachmentCount > 0;
+  const showStop = Boolean(onStop) && !canSend;
+  const sendDisabled = !canSend || sending;
+
+  const stopProgress = useTween(showStop ? 1 : 0);
+  const sendOpacity = useTween(sendDisabled ? 0.4 : 1);
+  const stopScale = stopProgress.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+  const sendScale = stopProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.6] });
+  const sendVisibility = Animated.multiply(sendOpacity, Animated.subtract(1, stopProgress));
+
+  React.useEffect(() => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+  }, [attachmentCount]);
 
   const submit = () => {
-    if ((!text.trim() && !hasImages) || sending) return;
+    if (sendDisabled) return;
     setSending(true);
     void onSubmit(text).then((sent) => {
       if (sent) setText('');
@@ -37,39 +68,68 @@ const Composer = ({ placeholder, attachments, onStop, onSubmit }: ComposerProps)
     });
   };
 
-  const addFromLibrary = () => attachments?.onAdd('library');
-  const addFromCamera = () => attachments?.onAdd('camera');
+  const openSheet = () => setSheetOpen(true);
+  const closeSheet = () => setSheetOpen(false);
+  const addFile = () => attachments?.onAddFile();
+  const addFromCamera = () => attachments?.onAddImage('camera');
+  const addFromLibrary = () => attachments?.onAddImage('library');
 
   return (
-    <View>
-      {attachments && hasImages && <AttachmentStrip images={attachments.images} onRemove={attachments.onRemove} />}
-      <View style={styles.composer}>
+    <View style={styles.wrapper}>
+      {attachments && attachmentCount > 0 && (
+        <AttachmentStrip
+          files={attachments.files}
+          images={attachments.images}
+          onRemoveFile={attachments.onRemoveFile}
+          onRemoveImage={attachments.onRemoveImage}
+        />
+      )}
+      <View style={styles.row}>
         {attachments && (
-          <View style={styles.attach}>
-            <IconButton icon="image" label="Attach photo" onPress={addFromLibrary} />
-            <IconButton icon="camera" label="Take photo" onPress={addFromCamera} />
-          </View>
+          <ScalePress label="Add context" onPress={openSheet} style={styles.circle}>
+            <Feather name="plus" size={18} color={COLORS.text} />
+          </ScalePress>
         )}
         <TextInput
           multiline
           value={text}
-          autoCorrect={false}
           style={styles.input}
+          autoCorrect={false}
           autoCapitalize="none"
           onChangeText={setText}
-          placeholder={placeholder}
           placeholderTextColor={COLORS.dim}
+          placeholder={onStop ? 'Add to queue' : placeholder}
         />
-        {showStop ? (
-          <Pressable onPress={onStop} style={styles.stop}>
-            <Text style={styles.stopLabel}>Stop</Text>
-          </Pressable>
-        ) : (
-          <Pressable onPress={submit} disabled={sending} style={[styles.send, sending && styles.disabled]}>
-            <Text style={styles.sendLabel}>Send</Text>
-          </Pressable>
-        )}
+        <View style={styles.primary}>
+          <Animated.View
+            pointerEvents={showStop ? 'none' : 'auto'}
+            style={[styles.layer, { opacity: sendVisibility, transform: [{ scale: sendScale }] }]}
+          >
+            <ScalePress label="Send" onPress={submit} disabled={sendDisabled} style={[styles.circle, styles.send]}>
+              <Feather name="arrow-up" size={18} color={COLORS.window} />
+            </ScalePress>
+          </Animated.View>
+          <Animated.View
+            pointerEvents={showStop ? 'auto' : 'none'}
+            style={[styles.layer, { opacity: stopProgress, transform: [{ scale: stopScale }] }]}
+          >
+            <ScalePress label="Stop" onPress={onStop} style={styles.circle}>
+              <Feather name="square" size={14} color={COLORS.text} />
+            </ScalePress>
+          </Animated.View>
+        </View>
       </View>
+      {attachments && (
+        <AttachSheet
+          visible={sheetOpen}
+          onClose={closeSheet}
+          onFiles={addFile}
+          model={attachments.model}
+          effort={attachments.effort}
+          onCamera={addFromCamera}
+          onPhotos={addFromLibrary}
+        />
+      )}
     </View>
   );
 };

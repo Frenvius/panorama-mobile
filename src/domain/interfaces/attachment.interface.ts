@@ -5,3 +5,10 @@ export interface PickedImage {
   mime: string;
   base64: string;
 }
+
+export interface PickedFile {
+  uri: string;
+  name: string;
+  size: number;
+  mime: string;
+}

@@ -38,7 +38,7 @@ const TerminalPage = () => {
   const [view, setView] = React.useState<TermView>(agent ? 'grid' : 'text');
   const [error, setError] = React.useState<string | null>(null);
   const [toolbarOpen, setToolbarOpen] = React.useState(false);
-  const { images, error: attachError, add, remove, clear: clearAttachments, upload } = useAttachments(client, tile);
+  const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, upload } = useAttachments(client, tile);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
   useForegroundTile(tile);
 
@@ -54,8 +54,8 @@ const TerminalPage = () => {
       if (!client) return false;
       try {
         if (agent) {
-          const images = await upload();
-          await client.request('agent.send', { tileId: tile, text, images });
+          const { images: imagePaths, files: filePaths } = await upload();
+          await client.request('agent.send', { tileId: tile, text, images: imagePaths, files: filePaths });
           clearAttachments();
         } else {
           await client.request('term.input', { tileId: tile, data: `${text}\r` });
@@ -118,7 +118,20 @@ const TerminalPage = () => {
           onSubmit={submit}
           onStop={chat.busy ? interrupt : undefined}
           placeholder={agent ? `Message ${agent}` : 'Type a command'}
-          attachments={chatAvailable ? { images, onAdd: add, onRemove: remove } : undefined}
+          attachments={
+            chatAvailable
+              ? {
+                  files,
+                  images,
+                  model: chat.model,
+                  effort: chat.effort,
+                  onAddFile: addFile,
+                  onAddImage: addImage,
+                  onRemoveFile: removeFile,
+                  onRemoveImage: removeImage
+                }
+              : undefined
+          }
         />
       )}
     </View>

@@ -66,6 +66,8 @@ export interface ChatHistory {
   items: ChatItem[];
   sessionId: string;
   live?: LiveState | null;
+  model?: string | null;
+  effort?: string | null;
   status: AgentStatus | null;
   prompt?: Partial<AgentPrompt> | null;
 }

@@ -17,6 +17,8 @@ export const useAgentChat = (client: PanoramaClient | null, tileId: string) => {
   const [prompt, setPrompt] = React.useState<AgentPrompt | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [loaded, setLoaded] = React.useState(false);
+  const [model, setModel] = React.useState<string | null>(null);
+  const [effort, setEffort] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (!client) return;
@@ -27,6 +29,8 @@ export const useAgentChat = (client: PanoramaClient | null, tileId: string) => {
       setStatus(history.status);
       setPrompt(toAgentPrompt(history.prompt));
       if (history.live !== undefined) setLive(history.live);
+      if (history.model !== undefined) setModel(history.model ?? null);
+      if (history.effort !== undefined) setEffort(history.effort ?? null);
       if (history.reset) setItems(appendChatItems([], history.items));
       else if (history.items.length > 0) setItems((prev) => appendChatItems(prev, history.items).slice(-MAX_ITEMS));
     };
@@ -49,7 +53,7 @@ export const useAgentChat = (client: PanoramaClient | null, tileId: string) => {
   const shownLive = React.useMemo(() => visibleLive(live, entries), [live, entries]);
   const busy = status !== 'waiting' && (status === 'busy' || shownLive !== null);
 
-  return { entries, live: shownLive, status, prompt, error, loaded, busy, answer };
+  return { entries, live: shownLive, status, prompt, error, loaded, busy, answer, model, effort };
 };
 
 export type AgentChatState = ReturnType<typeof useAgentChat>;

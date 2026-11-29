@@ -6,7 +6,8 @@ export default StyleSheet.create({
   strip: {
     gap: 8,
     paddingTop: 8,
-    paddingHorizontal: 8
+    paddingHorizontal: 8,
+    alignItems: 'center'
   },
   item: {
     width: 64,
@@ -29,5 +30,25 @@ export default StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.window
+  },
+  fileChip: {
+    gap: 6,
+    maxWidth: 160,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface
+  },
+  fileName: {
+    flex: 1,
+    fontSize: 12,
+    color: COLORS.text
+  },
+  fileRemove: {
+    marginLeft: 2
   }
 });
