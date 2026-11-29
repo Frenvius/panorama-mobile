@@ -5,7 +5,7 @@ import React from 'react';
 import { File as FSFile, FileMode } from 'expo-file-system';
 
 import { pickFile } from '~/adapter/media/file.picker';
-import { pickImage } from '~/adapter/media/image.picker';
+import { pickImages } from '~/adapter/media/image.picker';
 import { toBase64 } from '~/adapter/codec/byte.codec';
 
 const MAX_IMAGES = 4;
@@ -47,8 +47,8 @@ export const useAttachments = (client: PanoramaClient | null, tileId: string) =>
 
   const addImage = React.useCallback(async (source: ImageSource) => {
     try {
-      const image = await pickImage(source);
-      if (image) setImages((current) => [...current, image].slice(-MAX_IMAGES));
+      const picked = await pickImages(source, MAX_IMAGES);
+      if (picked.length > 0) setImages((current) => [...current, ...picked].slice(-MAX_IMAGES));
       setError(null);
     } catch (e) {
       setError(String(e));

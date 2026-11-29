@@ -6,20 +6,25 @@ import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 const MAX_EDGE = 1568;
 const JPEG_QUALITY = 0.75;
 
-const launch = async (source: ImageSource): Promise<ImagePicker.ImagePickerResult | null> => {
+const launch = async (source: ImageSource, limit: number): Promise<ImagePicker.ImagePickerResult | null> => {
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     return permission.granted ? ImagePicker.launchCameraAsync(options) : null;
   }
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  return permission.granted ? ImagePicker.launchImageLibraryAsync(options) : null;
+  if (!permission.granted) return null;
+  return ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true, selectionLimit: limit });
 };
 
-export const pickImage = async (source: ImageSource): Promise<PickedImage | null> => {
-  const result = await launch(source);
-  const asset = result && !result.canceled ? result.assets[0] : null;
-  if (!asset) return null;
+export const pickImages = async (source: ImageSource, limit: number): Promise<PickedImage[]> => {
+  const result = await launch(source, limit);
+  if (!result || result.canceled) return [];
+  const images = await Promise.all(result.assets.slice(0, limit).map(toPickedImage));
+  return images.filter((image): image is PickedImage => image !== null);
+};
+
+const toPickedImage = async (asset: ImagePicker.ImagePickerAsset): Promise<PickedImage | null> => {
   const landscape = asset.width >= asset.height;
   const tooBig = Math.max(asset.width, asset.height) > MAX_EDGE;
   const resize = landscape ? { width: MAX_EDGE } : { height: MAX_EDGE };
