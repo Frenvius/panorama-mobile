@@ -26,7 +26,7 @@ const renderEntry: ListRenderItem<ChatEntry> = ({ item }) =>
 const entryKey = (entry: ChatEntry) => entry.id;
 
 const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
-  const { entries, live, status, prompt, error, loaded, busy, answer } = chat;
+  const { entries, live, status, prompt, error, loaded, busy, compacting, answer } = chat;
   const newestFirst = React.useMemo(() => [...entries].reverse(), [entries]);
 
   if (!loaded) {
@@ -41,11 +41,11 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
 
   const renderActivity = () => {
     if (!busy) return undefined;
-    if (live) return <LiveBlock live={live} />;
+    if (live && !compacting) return <LiveBlock live={live} />;
     return (
       <View style={styles.working}>
         <ActivityIndicator size="small" color={COLORS.dim} />
-        <Text style={styles.workingLabel}>Working</Text>
+        <Text style={styles.workingLabel}>{compacting ? 'Compacting conversation' : 'Working'}</Text>
       </View>
     );
   };

@@ -76,6 +76,7 @@ export interface ChatHistory {
   effort?: string | null;
   context?: ChatContext | null;
   status: AgentStatus | null;
+  compacting?: boolean;
   prompt?: Partial<AgentPrompt> | null;
 }
 
