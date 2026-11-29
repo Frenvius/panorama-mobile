@@ -12,7 +12,7 @@ const STATUS_COLOR: Record<string, string> = {
   C: COLORS.accent
 };
 
-export const statusColor = (status: string): string => STATUS_COLOR[status] ?? COLORS.text;
+export const statusColor = (status: string): string => STATUS_COLOR[status.trim()[0]] ?? COLORS.text;
 
 export const splitPath = (path: string): { name: string; dir: string } => {
   const cut = path.lastIndexOf('/');

@@ -1,12 +1,18 @@
-import type { FileEntry } from '~/domain/interfaces/file.interface';
+import type { FileEntry, FileSearch } from '~/domain/interfaces/file.interface';
 
 import React from 'react';
-import { View, Text, FlatList, RefreshControl, Alert } from 'react-native';
+import { View, Text, TextInput, FlatList, RefreshControl, Alert, Pressable } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import pageStyles from '~/styles/page.styles';
+import MatchText from '~/components/commons/MatchText';
 import CopyFeedback from '~/components/commons/CopyFeedback';
+import { useCaps } from '~/usecase/hooks/useCaps';
+import { wave2Service } from '~/usecase/service/wave2';
+import { findMatches } from '~/usecase/util/findMatches';
+import { ConnectionStatus } from '~/domain/enums/connection.enum';
 import { useCopyText } from '~/usecase/hooks/useCopyText';
 import FileEntryRow from '~/components/Files/FileEntryRow';
 import { COLORS } from '~/usecase/util/constants';
@@ -24,7 +30,31 @@ const FilesPage = () => {
   const insets = useSafeAreaInsets();
   const { host, tile, title, path = '' } = useLocalSearchParams<FilesParams>();
   const { client, status } = useHostClient(host);
+  const { has } = useCaps(host);
+  const canSearch = has('fs.search');
+  const [query, setQuery] = React.useState('');
+  const [search, setSearch] = React.useState<FileSearch | null>(null);
+  const [searchError, setSearchError] = React.useState<string | null>(null);
+  const searching = canSearch && query.trim().length > 0;
   const { data: listing, error, loading, refresh } = useFileList(client, status, tile, path);
+
+  React.useEffect(() => {
+    let active = true;
+    setSearch(null);
+    setSearchError(null);
+    if (!canSearch || !client || status !== ConnectionStatus.Ready || !query.trim()) return;
+    const timer = setTimeout(() => {
+      wave2Service.searchFiles(client, tile, query)
+        .then((result) => { if (active) setSearch(result); })
+        .catch((e: unknown) => { if (active) setSearchError(String(e)); });
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [canSearch, client, status, tile, query]);
+
+  const openResult = (entry: FileSearch['results'][number]) => {
+    if (entry.dir) router.push({ pathname: '/files', params: { host, tile, title, path: entry.path } });
+    else router.push({ pathname: '/file', params: { host, tile, path: entry.path } });
+  };
 
   const openEntry = React.useCallback(
     (entry: FileEntry) => {
@@ -60,15 +90,26 @@ const FilesPage = () => {
     <View style={[pageStyles.screen, { paddingBottom: insets.bottom }]}>
       <Stack.Screen options={{ title: path ? path.split('/').pop() : `Files · ${title}` }} />
       <CopyFeedback visible={copied} />
-      {error && <Text style={pageStyles.error}>{error}</Text>}
-      <FlatList
+      {canSearch && <TextInput accessibilityLabel="Search files" placeholder="Search files" placeholderTextColor={COLORS.dim} style={styles.input} value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />}
+      {(searching ? searchError : error) && <Text style={pageStyles.error}>{searching ? searchError : error}</Text>}
+      {searching ? <FlatList
+        data={search?.results ?? []}
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={(entry) => entry.path}
+        ListHeaderComponent={search?.truncated ? <Text style={styles.note}>Results truncated.</Text> : undefined}
+        ListEmptyComponent={search ? <Text style={styles.note}>No matching files.</Text> : undefined}
+        renderItem={({ item }) => <Pressable accessibilityRole="button" onPress={() => openResult(item)} style={styles.result}>
+          <Feather name={item.dir ? 'folder' : 'file-text'} size={18} color={item.dir ? COLORS.accent : COLORS.dim} />
+          <Text style={styles.resultPath}><MatchText text={item.path} matches={findMatches([item.path], query).map((match) => ({ ...match, current: false }))} /></Text>
+        </Pressable>}
+      /> : <FlatList
         data={listing?.entries ?? []}
         keyExtractor={(entry) => entry.name}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         renderItem={({ item }) => <FileEntryRow entry={item} onOpen={openEntry} onActions={showActions} />}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.accent} />}
-      />
+      />}
     </View>
   );
 };

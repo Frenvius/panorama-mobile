@@ -33,5 +33,5 @@ export const useHostRequest = <T>(
     refresh();
   }, [refresh]);
 
-  return { data, error, loading, refresh };
+  return { data, setData, error, loading, refresh };
 };

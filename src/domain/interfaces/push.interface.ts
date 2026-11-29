@@ -17,3 +17,9 @@ export interface PushPrompt {
   hostKey: string;
   promptId: string;
 }
+
+export interface PushPrefs {
+  onlyWhenAway: boolean;
+  sound: boolean;
+  mutedTiles: string[];
+}

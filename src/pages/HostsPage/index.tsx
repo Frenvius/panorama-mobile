@@ -9,6 +9,9 @@ import pageStyles from '~/styles/page.styles';
 import HostRow from '~/components/Hosts/HostRow';
 import IconButton from '~/components/commons/IconButton';
 import { useHosts } from '~/usecase/context/HostsContext';
+import { useCaps } from '~/usecase/hooks/useCaps';
+import { useHostClient } from '~/usecase/hooks/useHostClient';
+import { ConnectionStatus } from '~/domain/enums/connection.enum';
 import { usePushRouting } from '~/usecase/hooks/usePushRouting';
 
 import styles from './styles';
@@ -18,6 +21,8 @@ const HostsPage = () => {
   const insets = useSafeAreaInsets();
   const { hosts, removeHost, renameHost } = useHosts();
   const [selected, setSelected] = React.useState<PairedHost | null>(null);
+  const { status } = useHostClient(selected?.id ?? '');
+  const caps = useCaps(selected?.id ?? '');
   const [renaming, setRenaming] = React.useState(false);
   const [name, setName] = React.useState('');
   usePushRouting();
@@ -46,6 +51,10 @@ const HostsPage = () => {
   };
   const openLog = () => {
     if (selected) router.push({ pathname: '/connection-log', params: { id: selected.id } });
+    closeMenu();
+  };
+  const openNotifications = () => {
+    if (selected) router.push({ pathname: '/notifications', params: { id: selected.id } });
     closeMenu();
   };
   const forget = () => {
@@ -77,6 +86,7 @@ const HostsPage = () => {
             ) : (
               <>
                 <Pressable onPress={() => setRenaming(true)}><Text style={pageStyles.headerAction}>Rename</Text></Pressable>
+                {status === ConnectionStatus.Ready && caps.has('push.prefs') && <Pressable onPress={openNotifications}><Text style={pageStyles.headerAction}>Notifications</Text></Pressable>}
                 <Pressable onPress={openLog}><Text style={pageStyles.headerAction}>Connection log</Text></Pressable>
                 <Pressable onPress={forget}><Text style={styles.destructive}>Forget</Text></Pressable>
               </>

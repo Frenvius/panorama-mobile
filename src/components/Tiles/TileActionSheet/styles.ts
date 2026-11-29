@@ -52,6 +52,7 @@ export default StyleSheet.create({
     textAlign: 'center',
     color: COLORS.strong
   },
+  input: { padding: 8, borderWidth: 1, borderRadius: 8, borderColor: COLORS.border, color: COLORS.strong },
   actions: {
     gap: 8
   },

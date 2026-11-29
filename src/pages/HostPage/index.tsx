@@ -2,6 +2,8 @@ import type { TileSection } from '~/usecase/converter/tile.converter';
 import type { RemoteTile } from '~/domain/interfaces/tile.interface';
 
 import React from 'react';
+import { Alert } from 'react-native';
+import type { PushPrefs } from '~/domain/interfaces/push.interface';
 import { View, Text, SectionList, RefreshControl } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +22,8 @@ import CollapseAllButton from '~/components/Tiles/CollapseAllButton';
 import TileActionSheet from '~/components/Tiles/TileActionSheet';
 import GroupSectionHeader from '~/components/Tiles/GroupSectionHeader';
 import { COLORS } from '~/usecase/util/constants';
+import { useCaps } from '~/usecase/hooks/useCaps';
+import { wave2Service } from '~/usecase/service/wave2';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import { useTileView } from '~/usecase/hooks/useTileView';
 import { useTileState } from '~/usecase/hooks/useTileState';
@@ -46,6 +50,8 @@ const HostPage = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { hosts } = useHosts();
   const { client, status } = useHostClient(id);
+  const caps = useCaps(id);
+  const [pushPrefs, setPushPrefs] = React.useState<PushPrefs | null>(null);
   const insets = useSafeAreaInsets();
   const { tiles, error, refreshing, refresh } = useTiles(client, status);
   const host = hosts.find((h) => h.id === id);
@@ -119,9 +125,43 @@ const HostPage = () => {
 
   const openNewTile = () => router.push({ pathname: '/new-tile', params: { host: id } });
 
+  const canLoadPushPrefs = status === ConnectionStatus.Ready && caps.has('push.prefs');
+
+  React.useEffect(() => {
+    let active = true;
+    setPushPrefs(null);
+    if (menuTile && client && canLoadPushPrefs) {
+      void wave2Service.pushPrefs(client).then((prefs) => {
+        if (active) setPushPrefs(prefs);
+      }).catch((error) => { if (active) Alert.alert('Notifications', String(error)); });
+    }
+    return () => { active = false; };
+  }, [menuTile, client, canLoadPushPrefs]);
+
   const openTileMenu = (tile: RemoteTile) => setMenuTile(tile);
 
+  const runTileAction = async (action: () => Promise<unknown>, reload = false) => {
+    try {
+      await action();
+      if (reload) refresh();
+    } catch (error) {
+      Alert.alert('Tile action failed', String(error));
+    }
+  };
+
   const closeTileMenu = () => setMenuTile(null);
+
+  const renameTile = (tile: RemoteTile, title: string) => {
+    if (client) void runTileAction(() => wave2Service.renameTile(client, tile.tileId, title), true);
+  };
+
+  const closeTile = (tile: RemoteTile) => {
+    if (client) void runTileAction(() => wave2Service.closeTile(client, tile.tileId), true);
+  };
+
+  const muteTile = (tile: RemoteTile, muted: boolean) => {
+    if (client) void runTileAction(() => wave2Service.mute(client, tile.tileId, muted));
+  };
 
   const handleTogglePin = (tile: RemoteTile) => togglePin(tile.tileId);
 
@@ -222,6 +262,13 @@ const HostPage = () => {
         pinned={menuTile ? pinnedIds.has(menuTile.tileId) : false}
         unread={menuTile ? isUnread(menuTile) : false}
         onClose={closeTileMenu}
+        canRename={status === ConnectionStatus.Ready && caps.has('tile.rename')}
+        canClose={status === ConnectionStatus.Ready && caps.has('tile.close')}
+        muted={pushPrefs && menuTile ? pushPrefs.mutedTiles.includes(menuTile.tileId) : null}
+        canMute={status === ConnectionStatus.Ready && caps.has('push.mute') && caps.has('push.prefs')}
+        onRename={renameTile}
+        onCloseTile={closeTile}
+        onMute={muteTile}
         onTogglePin={handleTogglePin}
         onToggleRead={handleToggleRead}
       />

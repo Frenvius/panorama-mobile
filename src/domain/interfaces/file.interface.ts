@@ -17,3 +17,15 @@ export interface FileContent {
   text?: string;
   truncated?: boolean;
 }
+
+export interface FileSearch {
+  results: { path: string; dir: boolean }[];
+  truncated: boolean;
+}
+
+export interface FileImage {
+  path: string;
+  mime: string;
+  size: number;
+  data: string;
+}

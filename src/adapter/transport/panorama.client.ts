@@ -239,6 +239,8 @@ export class PanoramaClient {
   private status: ConnectionStatus = ConnectionStatus.Idle;
   private readonly pending = new Map<number, Pending>();
   private readonly statusListeners = new Set<StatusListener>();
+  private caps = new Set<string>();
+  private readonly capsListeners = new Set<() => void>();
   private readonly termWatches = new Map<string, TermWatch>();
   private readonly chatWatches = new Map<string, ChatWatch>();
 
@@ -300,7 +302,21 @@ export class PanoramaClient {
     return () => this.statusListeners.delete(listener);
   }
 
-  request<T>(method: string, params: Json = {}): Promise<T> {
+  hasCap(method: string): boolean {
+    return this.caps.has(method);
+  }
+
+  onCaps(listener: () => void): () => void {
+    this.capsListeners.add(listener);
+    return () => this.capsListeners.delete(listener);
+  }
+
+  private setCaps(methods: string[]) {
+    this.caps = new Set(methods);
+    for (const listener of this.capsListeners) listener();
+  }
+
+  request<T>(method: string, params: Json = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
     const session = this.session;
     if (!session) {
       this.log(this.endpoint, `${method}: not connected`);
@@ -318,7 +334,7 @@ export class PanoramaClient {
         this.pending.delete(id);
         this.log(this.endpoint, `${method}: timed out`);
         reject(new Error(`${method} timed out`));
-      }, REQUEST_TIMEOUT_MS);
+      }, timeoutMs);
       this.pending.set(id, { timer, reject: (error) => { this.log(this.endpoint, `${method}: ${error.message}`); reject(error); }, resolve: resolve as (value: unknown) => void });
     });
   }
@@ -441,6 +457,11 @@ export class PanoramaClient {
     session.ws.onmessage = (event) => this.receive(session, event.data);
     session.ws.onclose = (event) => this.detach(session, `code ${event.code}${event.reason ? `: ${event.reason}` : ''}`);
     session.ws.onerror = () => session.ws.close();
+    void this.request<{ methods: string[] }>('caps').then((result) => {
+      if (this.session === session) this.setCaps(Array.isArray(result?.methods) ? result.methods.filter((method) => typeof method === 'string') : []);
+    }).catch(() => {
+      if (this.session === session) this.setCaps([]);
+    });
     this.setStatus(ConnectionStatus.Ready);
     this.registerPush();
     for (const [tileId, watch] of this.termWatches) this.subscribeTerm(tileId, watch);
@@ -450,6 +471,7 @@ export class PanoramaClient {
   private detach(session: Session, reason = 'stopped') {
     if (this.session !== session) return;
     this.session = null;
+    this.setCaps([]);
     this.log(this.endpoint, `Disconnected: ${reason}`);
     if (this.heartbeat) clearInterval(this.heartbeat);
     if (this.pongTimer) clearTimeout(this.pongTimer);

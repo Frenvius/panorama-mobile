@@ -20,3 +20,16 @@ export interface GitStatus {
   files: GitFile[];
   upstream: string | null;
 }
+
+export interface GitCommit {
+  sha: string;
+  summary: string;
+}
+
+export interface GitPush {
+  branch: string;
+  upstream: string;
+  output: string;
+}
+
+export type GitPaths = { paths: string[]; all?: never } | { paths?: never; all: true };
