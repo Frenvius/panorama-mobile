@@ -15,15 +15,15 @@ development. For a standalone build: `bunx expo run:android` or `bunx eas-cli bu
 
 ### Native build on Windows
 
-The C++ object paths of `react-native-worklets` and the app codegen exceed MAX_PATH from
-`D:\workspace\projects\panorama-mobile`, and `subst` does not help (Node resolves the real path).
-Build from a short mirror instead:
+The C++ object paths of `react-native-worklets` and the app codegen can exceed MAX_PATH when the
+repo sits in a deep folder, and `subst` does not help (Node resolves the real path). Build from a
+short mirror instead (`<repo>` is your checkout):
 
 ```powershell
-robocopy D:\workspace\projects\panorama-mobile D:\pm /MIR /XD D:\workspace\projects\panorama-mobile\.git D:\workspace\projects\panorama-mobile\android D:\pm\android
-cd D:\pm; bunx expo prebuild -p android   # first time only
+robocopy <repo> C:\pm /MIR /XD <repo>\.git <repo>\android C:\pm\android
+cd C:\pm; bunx expo prebuild -p android   # first time only
 # android/app/build.gradle, inside android { }:
-#   externalNativeBuild { cmake { buildStagingDirectory = file("D:/c") } }
+#   externalNativeBuild { cmake { buildStagingDirectory = file("C:/c") } }
 $env:ORG_GRADLE_PROJECT_reactNativeArchitectures='arm64-v8a'
 bunx expo run:android --variant release --device <adb serial> --no-bundler
 ```
