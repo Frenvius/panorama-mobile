@@ -18,6 +18,7 @@ import UsageSheet from '~/components/Chat/UsageSheet';
 import ContextRing from '~/components/Chat/ContextRing';
 import TerminalView from '~/components/Terminal/TerminalView';
 import QuickCommands from '~/components/Terminal/QuickCommands';
+import ConversationSheet from '~/components/Chat/ConversationSheet';
 import type { QuickCommand } from '~/domain/interfaces/prefs.interface';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import { useMarkTileRead } from '~/usecase/hooks/useTileState';
@@ -26,6 +27,7 @@ import { useAgentChat } from '~/usecase/hooks/useAgentChat';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useAgentUsage } from '~/usecase/hooks/useAgentUsage';
 import { useAttachments } from '~/usecase/hooks/useAttachments';
+import { useConversations } from '~/usecase/hooks/useConversations';
 import { AGENT_KEYS, isChatAgent } from '~/usecase/util/constants';
 import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
 import { useForegroundTile } from '~/usecase/hooks/useForegroundTile';
@@ -50,16 +52,24 @@ const TerminalPage = () => {
   const [toolbarOpen, setToolbarOpen] = React.useState(false);
   const [usageOpen, setUsageOpen] = React.useState(false);
   const [commandsOpen, setCommandsOpen] = React.useState(false);
+  const [conversationsOpen, setConversationsOpen] = React.useState(false);
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [modifiers, setModifiers] = React.useState({ ctrl: 0, alt: 0, shift: 0 });
   const modifierRef = React.useRef(modifiers);
   const { tiles } = useTiles(client, status);
   useMarkTileRead(host, tile, tiles);
   const currentTile = tiles.find((item) => item.tileId === tile);
+  const isClaude = (agent || currentTile?.agent) === 'claude';
   const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, upload } = useAttachments(client, tile);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
   const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
+  const conversations = useConversations(isClaude ? client : null, isClaude ? { tileId: tile } : null);
   useForegroundTile(tile);
+
+  const openConversations = React.useCallback(() => {
+    conversations.load();
+    setConversationsOpen(true);
+  }, [conversations.load]);
 
   const sendKey = React.useCallback(
     (seq: string) => {
@@ -107,6 +117,10 @@ const TerminalPage = () => {
   const submit = React.useCallback(
     async (text: string): Promise<boolean> => {
       if (!client) return false;
+      if (isClaude && text.trim() === '/resume') {
+        openConversations();
+        return true;
+      }
       try {
         if (agent) {
           const { images: imagePaths, files: filePaths } = await upload();
@@ -122,7 +136,7 @@ const TerminalPage = () => {
         return false;
       }
     },
-    [client, tile, agent, upload, clearAttachments]
+    [client, tile, agent, isClaude, upload, clearAttachments, openConversations]
   );
 
   const sendPrompt = async (text: string) => {
@@ -149,6 +163,10 @@ const TerminalPage = () => {
     setUsageOpen(true);
   };
   const closeUsage = () => setUsageOpen(false);
+  const closeConversations = () => setConversationsOpen(false);
+  const pickConversation = (id: string) => {
+    void sendPrompt(`/resume ${id}`);
+  };
   const runCommand = (command: QuickCommand) => {
     setCommandsOpen(false);
     if (command.kind === 'prompt' && agent) void sendPrompt(command.text);
@@ -157,6 +175,7 @@ const TerminalPage = () => {
 
   const actions: ToolbarAction[] = [
     chatAvailable && { icon: showChat ? 'terminal' : 'message-square', label: showChat ? 'Terminal' : 'Chat', onPress: toggleView },
+    isClaude && { icon: 'clock', label: 'Conversations', onPress: openConversations },
     !agent && { icon: view === 'text' ? 'grid' : 'align-left', label: view === 'text' ? 'Grid' : 'Text', onPress: toggleLayout },
     interactive && { icon: 'play', label: 'Run', onPress: openRun },
     interactive && { icon: 'git-branch', label: 'Git', onPress: openGit },
@@ -201,6 +220,15 @@ const TerminalPage = () => {
         loading={usage.loading}
         onClose={closeUsage}
         onRefresh={usage.refresh}
+      />
+      <ConversationSheet
+        visible={conversationsOpen}
+        loading={conversations.loading}
+        error={conversations.error}
+        entries={conversations.entries}
+        onClose={closeConversations}
+        onPick={pickConversation}
+        onRefresh={conversations.refresh}
       />
       <QuickCommands visible={commandsOpen} onClose={() => setCommandsOpen(false)} onRun={runCommand} projectPath={currentTile?.group?.path ?? currentTile?.cwd ?? undefined} cwd={currentTile?.cwd ?? undefined} />
       {interactive && (

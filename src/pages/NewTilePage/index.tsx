@@ -1,3 +1,5 @@
+import type { ConversationAgent } from '~/domain/interfaces/conversation.interface';
+
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
@@ -11,6 +13,8 @@ import FolderRow from '~/components/Tiles/FolderRow';
 import KindOption from '~/components/Tiles/KindOption';
 import { useOpenTile } from '~/usecase/hooks/useOpenTile';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
+import { useConversations } from '~/usecase/hooks/useConversations';
+import ConversationSheet from '~/components/Chat/ConversationSheet';
 import { tileFolders, folderLabel, matchFolders, terminalParams } from '~/usecase/converter/tile.converter';
 
 import styles from './styles';
@@ -33,8 +37,11 @@ const NewTilePage = () => {
   const folders = React.useMemo(() => tileFolders(tiles), [tiles]);
   const [folder, setFolder] = React.useState('');
   const [query, setQuery] = React.useState('');
-  const [agent, setAgent] = React.useState<string | null>(null);
+  const [agent, setAgent] = React.useState<ConversationAgent | null>(null);
+  const [conversationsOpen, setConversationsOpen] = React.useState(false);
   const cwd = (folder || folders[0] || '').trim();
+  const canContinue = Boolean(agent && cwd);
+  const conversations = useConversations(client, agent && cwd ? { cwd, agent } : null);
   const visibleFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
   const kindLabel = KINDS.find((kind) => kind.agent === agent)?.label ?? 'Shell';
 
@@ -48,10 +55,25 @@ const NewTilePage = () => {
     setQuery('');
   };
 
-  const submit = async () => {
-    const tile = await open(cwd, agent);
+  const openTile = async (resume?: string) => {
+    const tile = await open(cwd, agent, resume);
     if (!tile) return;
     router.replace({ pathname: '/terminal', params: { ...terminalParams(host, tile), agent: agent ?? tile.agent ?? '' } });
+  };
+
+  const submit = () => {
+    void openTile();
+  };
+
+  const openConversations = () => {
+    conversations.load();
+    setConversationsOpen(true);
+  };
+
+  const closeConversations = () => setConversationsOpen(false);
+
+  const pickConversation = (id: string) => {
+    void openTile(id);
   };
 
   return (
@@ -114,7 +136,29 @@ const NewTilePage = () => {
             </Text>
           )}
         </Pressable>
+        {canContinue && (
+          <Pressable
+            disabled={opening}
+            accessibilityRole="button"
+            onPress={openConversations}
+            accessibilityLabel="Continue a conversation"
+            style={[styles.secondary, opening && styles.disabled]}
+          >
+            <Text style={styles.secondaryLabel} numberOfLines={1}>
+              Continue a conversation
+            </Text>
+          </Pressable>
+        )}
       </View>
+      <ConversationSheet
+        visible={conversationsOpen}
+        loading={conversations.loading}
+        error={conversations.error}
+        entries={conversations.entries}
+        onClose={closeConversations}
+        onPick={pickConversation}
+        onRefresh={conversations.refresh}
+      />
     </View>
   );
 };

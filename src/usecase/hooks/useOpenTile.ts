@@ -24,12 +24,15 @@ export const useOpenTile = (client: PanoramaClient | null) => {
   const [error, setError] = React.useState<string | null>(null);
 
   const open = React.useCallback(
-    async (cwd: string, agent: string | null): Promise<RemoteTile | null> => {
+    async (cwd: string, agent: string | null, resume?: string): Promise<RemoteTile | null> => {
       if (!client) return null;
       setOpening(true);
       setError(null);
       try {
-        const { tileId } = await client.request<{ tileId: string }>('tile.open', agent ? { cwd, agent } : { cwd });
+        const params: Record<string, string> = { cwd };
+        if (agent) params.agent = agent;
+        if (agent && resume) params.resume = resume;
+        const { tileId } = await client.request<{ tileId: string }>('tile.open', params);
         const tile = await waitForTile(client, tileId);
         if (!tile) setError('The computer did not start the terminal in time.');
         return tile;

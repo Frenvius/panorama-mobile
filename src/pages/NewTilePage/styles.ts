@@ -64,6 +64,21 @@ export default StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
+  secondary: {
+    height: 48,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface
+  },
+  secondaryLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text
+  },
   disabled: {
     opacity: 0.5
   }
