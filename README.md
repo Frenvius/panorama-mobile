@@ -1,6 +1,6 @@
 # Panorama Mobile
 
-Phone companion for Panorama. Pair with the desktop app, list its terminals, watch them live, send
+Phone companion for [Panorama](https://github.com/Frenvius/panorama-term). Pair with the desktop app, list its terminals, watch them live, send
 keys and prompts to agents. Traffic is end-to-end encrypted over the local network (or Tailscale).
 
 ## Run
