@@ -1,3 +1,5 @@
+import type { GestureResponderEvent } from 'react-native';
+
 import React from 'react';
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -8,6 +10,8 @@ import { useCopyText } from '~/usecase/hooks/useCopyText';
 
 import styles from './styles';
 
+const DOUBLE_TAP_MS = 300;
+
 interface ChatMessageProps {
   text: string;
   fromUser: boolean;
@@ -17,17 +21,28 @@ const ChatMessage = ({ text, fromUser }: ChatMessageProps) => {
   const { prefs } = usePrefs();
   const [selecting, setSelecting] = React.useState(false);
   const { copied, copy } = useCopyText();
+  const lastTapAt = React.useRef(0);
   const showActions = () => Alert.alert('Message', undefined, [
     { text: 'Copy message', onPress: () => void copy(text) },
-    { text: 'Select text', onPress: () => setSelecting(true) },
+    { text: 'Open full text', onPress: () => setSelecting(true) },
     { text: 'Cancel', style: 'cancel' }
   ]);
 
+  const handleTouchEnd = (event: GestureResponderEvent) => {
+    const now = event.nativeEvent.timestamp;
+    if (now - lastTapAt.current < DOUBLE_TAP_MS) {
+      lastTapAt.current = 0;
+      showActions();
+      return;
+    }
+    lastTapAt.current = now;
+  };
+
   return (
     <View>
-      <Pressable onLongPress={showActions} accessibilityLabel="Message actions" accessibilityRole="button" onAccessibilityTap={showActions}>
+      <View onTouchEnd={handleTouchEnd} accessible accessibilityLabel="Message actions" onAccessibilityTap={showActions}>
         {fromUser ? <View style={styles.user}><Text selectable style={[styles.prose, { fontSize: prefs.chatFontSize, lineHeight: prefs.chatFontSize * 22 / 15 }]}>{text}</Text></View> : <Markdown text={text} />}
-      </Pressable>
+      </View>
       <CopyFeedback visible={copied} />
       <Modal visible={selecting} animationType="slide" onRequestClose={() => setSelecting(false)}>
         <View style={styles.modal}>

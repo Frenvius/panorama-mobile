@@ -1,4 +1,4 @@
-import type { ListRenderItem } from 'react-native';
+import type { ListRenderItem, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import type { AgentChatState } from '~/usecase/hooks/useAgentChat';
 import type { ChatEntry, PromptAnswer } from '~/domain/interfaces/chat.interface';
 
@@ -8,10 +8,12 @@ import { View, Text, FlatList, Pressable, ActivityIndicator } from 'react-native
 import pageStyles from '~/styles/page.styles';
 import ToolLine from '~/components/Chat/ToolLine';
 import LiveBlock from '~/components/Chat/LiveBlock';
+import LatestPill from '~/components/Chat/LatestPill';
 import PromptCard from '~/components/Chat/PromptCard';
 import ChatNotice from '~/components/Chat/ChatNotice';
 import ChatMessage from '~/components/Chat/ChatMessage';
 import { COLORS, agentLabel } from '~/usecase/util/constants';
+import { useChatFeedback } from '~/usecase/hooks/useChatFeedback';
 
 import styles from './styles';
 
@@ -29,9 +31,34 @@ const renderEntry: ListRenderItem<ChatEntry> = ({ item }) => {
 
 const entryKey = (entry: ChatEntry) => entry.id;
 
+const KEEP_READING_POSITION = { minIndexForVisible: 0 };
+const PIN_THRESHOLD = 24;
+
 const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
   const { entries, live, status, prompt, error, loaded, busy, compacting, answer } = chat;
-  const newestFirst = React.useMemo(() => [...entries].reverse(), [entries]);
+  const listRef = React.useRef<FlatList<ChatEntry>>(null);
+  const pinnedToBottom = React.useRef(true);
+  const [following, setFollowing] = React.useState(true);
+  const unseen = useChatFeedback({ lastEntryId: entries.at(-1)?.id, busy, status, following });
+
+  const followOutput = () => {
+    if (pinnedToBottom.current) listRef.current?.scrollToEnd({ animated: false });
+  };
+
+  const setPinned = (pinned: boolean) => {
+    pinnedToBottom.current = pinned;
+    setFollowing(pinned);
+  };
+
+  const trackPin = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    setPinned(contentOffset.y + layoutMeasurement.height >= contentSize.height - PIN_THRESHOLD);
+  };
+
+  const jumpToLatest = () => {
+    setPinned(true);
+    listRef.current?.scrollToEnd({ animated: true });
+  };
 
   if (!loaded) {
     return (
@@ -79,14 +106,22 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
   return (
     <View style={styles.chat}>
       <FlatList
-        inverted
-        data={newestFirst}
+        ref={listRef}
+        data={entries}
         keyExtractor={entryKey}
         renderItem={renderEntry}
-        ListHeaderComponent={renderStatus()}
+        onLayout={followOutput}
+        onScrollEndDrag={trackPin}
+        onMomentumScrollEnd={trackPin}
+        onContentSizeChange={followOutput}
+        ListFooterComponent={renderStatus()}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
+        maintainVisibleContentPosition={KEEP_READING_POSITION}
       />
+      {!following && (busy || unseen || status === 'waiting') && (
+        <LatestPill agent={agent} busy={busy} waiting={status === 'waiting'} onPress={jumpToLatest} />
+      )}
       {error && <Text style={pageStyles.error}>{error}</Text>}
     </View>
   );
