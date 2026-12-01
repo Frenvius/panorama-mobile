@@ -9,6 +9,7 @@ import pageStyles from '~/styles/page.styles';
 import ToolLine from '~/components/Chat/ToolLine';
 import LiveBlock from '~/components/Chat/LiveBlock';
 import PromptCard from '~/components/Chat/PromptCard';
+import ChatNotice from '~/components/Chat/ChatNotice';
 import ChatMessage from '~/components/Chat/ChatMessage';
 import { COLORS, agentLabel } from '~/usecase/util/constants';
 
@@ -20,8 +21,11 @@ interface AgentChatProps {
   onOpenTerminal: () => void;
 }
 
-const renderEntry: ListRenderItem<ChatEntry> = ({ item }) =>
-  item.kind === 'tool' ? <ToolLine tool={item} /> : <ChatMessage text={item.text} fromUser={item.kind === 'user'} />;
+const renderEntry: ListRenderItem<ChatEntry> = ({ item }) => {
+  if (item.kind === 'tool') return <ToolLine tool={item} />;
+  if (item.kind === 'notice') return <ChatNotice text={item.text} />;
+  return <ChatMessage text={item.text} fromUser={item.kind === 'user'} />;
+};
 
 const entryKey = (entry: ChatEntry) => entry.id;
 

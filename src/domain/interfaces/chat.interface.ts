@@ -3,6 +3,7 @@ export type AgentStatus = 'busy' | 'idle' | 'waiting';
 export type ChatItem =
   | { id: string; kind: 'user'; text: string; parent?: string | null }
   | { id: string; kind: 'assistant'; text: string }
+  | { id: string; kind: 'notice'; text: string }
   | { id: string; kind: 'tool'; toolUseId: string; name: string; summary: string; detail?: string }
   | { id: string; kind: 'toolResult'; toolUseId: string; isError: boolean; output?: string };
 
@@ -92,4 +93,4 @@ export interface ToolEntry {
   state: ToolState;
 }
 
-export type ChatEntry = { id: string; kind: 'user' | 'assistant'; text: string } | ToolEntry;
+export type ChatEntry = { id: string; kind: 'user' | 'assistant' | 'notice'; text: string } | ToolEntry;
