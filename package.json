@@ -39,7 +39,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "probe": "bun scripts/probe.ts",
-    "probe:relay": "bun scripts/relay-probe.ts"
+    "probe:relay": "bun scripts/relay-probe.ts",
+    "probe:accounts": "bun scripts/accounts-probe.ts"
   },
   "private": true
 }

@@ -1,4 +1,5 @@
 import type { AgentStatus } from '~/domain/interfaces/chat.interface';
+import type { TileAccount } from '~/domain/interfaces/account.interface';
 
 export type TileKind = 'run' | 'build' | 'terminal' | 'canvas';
 
@@ -48,6 +49,7 @@ export interface RemoteTile {
   status?: AgentStatus | null;
   snippet?: TileSnippet | null;
   lastActivity?: number | null;
+  account?: TileAccount | null;
   type?: TileType;
   filePath?: string | null;
   group?: TileGroup | null;

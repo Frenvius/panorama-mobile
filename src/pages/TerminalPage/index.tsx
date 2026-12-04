@@ -12,6 +12,7 @@ import KeyBar from '~/components/Terminal/KeyBar';
 import IconButton from '~/components/commons/IconButton';
 import TileToolbar from '~/components/Terminal/TileToolbar';
 import AgentChat from '~/components/Chat/AgentChat';
+import AccountChip from '~/components/Chat/AccountChip';
 import Composer from '~/components/Terminal/Composer';
 import StatusDot from '~/components/commons/StatusDot';
 import UsageSheet from '~/components/Chat/UsageSheet';
@@ -183,8 +184,14 @@ const TerminalPage = () => {
     interactive && { icon: 'zap', label: 'Commands', onPress: () => setCommandsOpen(true) }
   ].filter((action): action is ToolbarAction => Boolean(action));
 
+  const tileAgent = agent || currentTile?.agent || null;
+  const tileAccount = currentTile?.account ?? null;
+
   const renderHeaderRight = () => (
     <View style={styles.headerRight}>
+      {tileAgent ? (
+        <AccountChip hostId={host} tileId={tile} agent={tileAgent} account={tileAccount} />
+      ) : null}
       {chatAvailable && chat.context ? (
         <ContextRing context={chat.context} onPress={openUsage} />
       ) : (
