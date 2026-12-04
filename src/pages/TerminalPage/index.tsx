@@ -9,6 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import pageStyles from '~/styles/page.styles';
 import KeyBar from '~/components/Terminal/KeyBar';
+import { useCaps } from '~/usecase/hooks/useCaps';
+import { fetchChatImage } from '~/usecase/service/chatImage';
+import { ChatImageProvider } from '~/usecase/context/ChatImageContext';
 import IconButton from '~/components/commons/IconButton';
 import TileToolbar from '~/components/Terminal/TileToolbar';
 import AgentChat from '~/components/Chat/AgentChat';
@@ -66,6 +69,12 @@ const TerminalPage = () => {
   const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
   const conversations = useConversations(isClaude ? client : null, isClaude ? { tileId: tile } : null);
   useForegroundTile(tile);
+  const { has: hasCap } = useCaps(host);
+  const hasChatImage = hasCap('chat.image');
+  const chatImageLoader = React.useMemo<((ref: string) => Promise<string>) | null>(() => {
+    if (!hasChatImage || !client) return null;
+    return (ref: string) => fetchChatImage(client, tile, ref);
+  }, [hasChatImage, client, tile]);
 
   const openConversations = React.useCallback(() => {
     conversations.load();
@@ -213,7 +222,9 @@ const TerminalPage = () => {
       <Stack.Screen options={{ title: title || 'Terminal', headerRight: renderHeaderRight }} />
       {toolbarOpen && <TileToolbar actions={actions} />}
       {showChat ? (
-        <AgentChat chat={chat} agent={agent} onOpenTerminal={openTerminal} />
+        <ChatImageProvider loader={chatImageLoader}>
+          <AgentChat chat={chat} agent={agent} onOpenTerminal={openTerminal} />
+        </ChatImageProvider>
       ) : (
         <TerminalView client={client} tileId={tile} view={view} />
       )}

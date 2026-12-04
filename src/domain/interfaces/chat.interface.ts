@@ -4,8 +4,9 @@ export type ChatItem =
   | { id: string; kind: 'user'; text: string; parent?: string | null }
   | { id: string; kind: 'assistant'; text: string }
   | { id: string; kind: 'notice'; text: string }
+  | { id: string; kind: 'image'; ref: string }
   | { id: string; kind: 'tool'; toolUseId: string; name: string; summary: string; detail?: string }
-  | { id: string; kind: 'toolResult'; toolUseId: string; isError: boolean; output?: string };
+  | { id: string; kind: 'toolResult'; toolUseId: string; isError: boolean; output?: string; images?: string[] };
 
 export type LivePhase = 'idle' | 'thinking' | 'text' | 'tool';
 
@@ -88,9 +89,12 @@ export interface ToolEntry {
   kind: 'tool';
   name: string;
   detail: string;
+  images: string[];
   output: string;
   summary: string;
   state: ToolState;
 }
 
-export type ChatEntry = { id: string; kind: 'user' | 'assistant' | 'notice'; text: string } | ToolEntry;
+export type ImageEntry = { id: string; kind: 'image'; ref: string };
+
+export type ChatEntry = { id: string; kind: 'user' | 'assistant' | 'notice'; text: string } | ToolEntry | ImageEntry;

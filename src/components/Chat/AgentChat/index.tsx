@@ -10,6 +10,7 @@ import ToolLine from '~/components/Chat/ToolLine';
 import LiveBlock from '~/components/Chat/LiveBlock';
 import LatestPill from '~/components/Chat/LatestPill';
 import PromptCard from '~/components/Chat/PromptCard';
+import ChatImage from '~/components/Chat/ChatImage';
 import ChatNotice from '~/components/Chat/ChatNotice';
 import ChatMessage from '~/components/Chat/ChatMessage';
 import { COLORS, agentLabel } from '~/usecase/util/constants';
@@ -26,6 +27,7 @@ interface AgentChatProps {
 const renderEntry: ListRenderItem<ChatEntry> = ({ item }) => {
   if (item.kind === 'tool') return <ToolLine tool={item} />;
   if (item.kind === 'notice') return <ChatNotice text={item.text} />;
+  if (item.kind === 'image') return <ChatImage imageRef={item.ref} fromUser />;
   return <ChatMessage text={item.text} fromUser={item.kind === 'user'} />;
 };
 

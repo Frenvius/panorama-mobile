@@ -38,6 +38,7 @@ export const toChatEntries = (items: ChatItem[]): ChatEntry[] => {
 
   return items.flatMap((item): ChatEntry[] => {
     if (item.kind === 'toolResult') return [];
+    if (item.kind === 'image') return [{ id: item.id, kind: 'image', ref: item.ref }];
     if (item.kind !== 'tool') return [item];
     const result = results.get(item.toolUseId);
     const state = !result ? 'running' : result.isError ? 'error' : 'ok';
@@ -49,7 +50,8 @@ export const toChatEntries = (items: ChatItem[]): ChatEntry[] => {
         name: item.name,
         summary: item.summary,
         detail: item.detail ?? '',
-        output: result?.output ?? ''
+        output: result?.output ?? '',
+        images: result?.images ?? []
       }
     ];
   });

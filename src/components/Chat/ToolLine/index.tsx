@@ -1,10 +1,11 @@
 import type { ToolState, ToolEntry } from '~/domain/interfaces/chat.interface';
 
 import React from 'react';
-import { usePrefs } from '~/usecase/context/PrefsContext';
 import { View, Text, Pressable } from 'react-native';
 
 import { COLORS } from '~/usecase/util/constants';
+import { usePrefs } from '~/usecase/context/PrefsContext';
+import ChatImage from '~/components/Chat/ChatImage';
 
 import styles from './styles';
 
@@ -40,6 +41,11 @@ const ToolLine = ({ tool }: ToolLineProps) => {
         <Text selectable style={[styles.output, tool.state === 'error' && styles.outputError, { fontSize: 11 * prefs.chatFontSize / 15, lineHeight: 15 * prefs.chatFontSize / 15 }]}>
           {tool.output}
         </Text>
+      )}
+      {tool.images.length > 0 && (
+        <View style={styles.images}>
+          {tool.images.map((ref) => <ChatImage key={ref} imageRef={ref} fromUser={false} />)}
+        </View>
       )}
     </Pressable>
   );

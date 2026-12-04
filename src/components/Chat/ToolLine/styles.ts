@@ -46,5 +46,9 @@ export default StyleSheet.create({
   },
   outputError: {
     color: COLORS.error
+  },
+  images: {
+    gap: 4,
+    marginLeft: 16
   }
 });
