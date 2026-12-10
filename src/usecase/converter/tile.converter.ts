@@ -133,36 +133,31 @@ export const matchFolders = (folders: string[], query: string): string[] => {
   return folders.filter((path) => path.toLowerCase().includes(needle));
 };
 
-export const tileContextLabel = (tile: RemoteTile, multiWorkspace: boolean): string | null => {
+export const tileContextLabel = (tile: RemoteTile, multiTab: boolean): string | null => {
   const parts: string[] = [];
   if (tile.group?.title) parts.push(tile.group.title);
-  if (multiWorkspace && tile.workspace?.name) parts.push(tile.workspace.name);
+  if (multiTab && tile.tab?.name) parts.push(tile.tab.name);
   return parts.length > 0 ? parts.join(' · ') : null;
 };
 
-export interface TileTab {
+export interface TileTabOption {
   key: string;
   count: number;
   label: string;
 }
 
-export const tileTabKey = (tile: RemoteTile): string | null => {
-  if (!tile.workspace) return null;
-  return `${tile.workspace.id}:${tile.workspace.tab}`;
-};
+export const tileTabKey = (tile: RemoteTile): string | null => tile.tab?.id ?? null;
 
-export const listTileTabs = (tiles: RemoteTile[]): TileTab[] => {
-  const nonWorkers = tiles.filter((t) => t.worker == null && t.workspace != null);
-  const wsIds = new Set(nonWorkers.map((t) => t.workspace!.id));
-  const multiWs = wsIds.size > 1;
+export const listTileTabs = (tiles: RemoteTile[]): TileTabOption[] => {
   const order: string[] = [];
   const counts = new Map<string, number>();
   const labels = new Map<string, string>();
-  for (const tile of nonWorkers) {
-    const key = tileTabKey(tile)!;
+  for (const tile of tiles) {
+    if (tile.worker != null || !tile.tab) continue;
+    const key = tile.tab.id;
     if (!order.includes(key)) {
       order.push(key);
-      labels.set(key, multiWs ? `${tile.workspace!.name} · ${tile.workspace!.tab}` : tile.workspace!.tab);
+      labels.set(key, tile.tab.name);
       counts.set(key, 0);
     }
     counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -179,8 +174,8 @@ export interface TileSection {
   runningWorkerCount?: number;
   groupKind?: TileGroupKind | null;
   groupStatusLevel?: 'alert' | 'busy' | null;
-  isFirstInWorkspace?: boolean;
-  workspaceName?: string;
+  isFirstInTab?: boolean;
+  tabName?: string;
 }
 
 interface SplitOptions {
@@ -210,42 +205,29 @@ const buildProjectsSections = (
   nonWorkerTiles: RemoteTile[],
   apply: (items: RemoteTile[]) => RemoteTile[]
 ): TileSection[] => {
-  const wsTabCount = new Map<string, Set<string>>();
-  const wsNames = new Map<string, string>();
-  for (const tile of nonWorkerTiles) {
-    if (!tile.workspace) continue;
-    const { id, name, tab } = tile.workspace;
-    if (!wsTabCount.has(id)) wsTabCount.set(id, new Set());
-    wsTabCount.get(id)!.add(tab);
-    wsNames.set(id, name);
-  }
-
-  const orderKey = (wsId: string, tab: string) => `${wsId}\0${tab}`;
-  const wsTabOrder: string[] = [];
+  const tabOrder: string[] = [];
+  const tabNames = new Map<string, string>();
 
   type GroupEntry = { group: TileGroup | null; tiles: RemoteTile[] };
-  type WsTabEntry = { wsId: string; tab: string; groups: Map<string, GroupEntry> };
-  const wsTabGroups = new Map<string, WsTabEntry>();
+  const tabGroups = new Map<string, Map<string, GroupEntry>>();
 
   for (const tile of nonWorkerTiles) {
-    if (!tile.workspace) continue;
-    const { id, tab } = tile.workspace;
-    const ok = orderKey(id, tab);
-    if (!wsTabOrder.includes(ok)) wsTabOrder.push(ok);
-    if (!wsTabGroups.has(ok)) wsTabGroups.set(ok, { wsId: id, tab, groups: new Map() });
-    const entry = wsTabGroups.get(ok)!;
+    if (!tile.tab) continue;
+    const { id, name } = tile.tab;
+    if (!tabOrder.includes(id)) tabOrder.push(id);
+    tabNames.set(id, name);
+    if (!tabGroups.has(id)) tabGroups.set(id, new Map());
+    const groups = tabGroups.get(id)!;
     const gKey = tile.group?.key ?? '__ungrouped__';
-    if (!entry.groups.has(gKey)) entry.groups.set(gKey, { group: tile.group ?? null, tiles: [] });
-    entry.groups.get(gKey)!.tiles.push(tile);
+    if (!groups.has(gKey)) groups.set(gKey, { group: tile.group ?? null, tiles: [] });
+    groups.get(gKey)!.tiles.push(tile);
   }
 
   const sections: TileSection[] = [];
 
-  for (const ok of wsTabOrder) {
-    const { wsId, tab, groups } = wsTabGroups.get(ok)!;
-    const multiTab = (wsTabCount.get(wsId)?.size ?? 1) > 1;
-    const wsName = wsNames.get(wsId) ?? '';
-    const headerLabel = multiTab ? `${wsName} · ${tab}` : wsName;
+  for (const tabId of tabOrder) {
+    const groups = tabGroups.get(tabId)!;
+    const tabName = tabNames.get(tabId) ?? '';
 
     const sortedGroups = [...groups.entries()].sort(([, a], [, b]) => {
       const ai = a.group?.index ?? 9999;
@@ -266,30 +248,29 @@ const buildProjectsSections = (
 
       if (!group) {
         sections.push({
-          key: `ws-${wsId}-${tab}-ungrouped`,
-          title: headerLabel,
+          key: `tab-${tabId}-ungrouped`,
+          title: tabName,
           data: filtered,
           groupKind: null,
           groupStatusLevel: groupStatusLevel(filtered),
-          isFirstInWorkspace: firstGroup,
-          workspaceName: undefined
+          isFirstInTab: firstGroup
         });
       } else {
         sections.push({
-          key: `ws-${wsId}-${tab}-${gKey}`,
+          key: `tab-${tabId}-${gKey}`,
           title: group.title,
           data: filtered,
           groupKind: group.kind,
           groupStatusLevel: groupStatusLevel(filtered),
-          isFirstInWorkspace: firstGroup,
-          workspaceName: firstGroup ? headerLabel : undefined
+          isFirstInTab: firstGroup,
+          tabName: firstGroup ? tabName : undefined
         });
       }
       firstGroup = false;
     }
   }
 
-  const otherTiles = nonWorkerTiles.filter((t) => !t.workspace);
+  const otherTiles = nonWorkerTiles.filter((t) => !t.tab);
   const otherFiltered = apply(sortByLastActivity(otherTiles));
   if (otherFiltered.length > 0) {
     sections.push({
@@ -298,7 +279,7 @@ const buildProjectsSections = (
       data: otherFiltered,
       groupKind: null,
       groupStatusLevel: groupStatusLevel(otherFiltered),
-      isFirstInWorkspace: false
+      isFirstInTab: false
     });
   }
 

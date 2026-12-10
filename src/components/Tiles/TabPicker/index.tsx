@@ -1,4 +1,4 @@
-import type { TileTab } from '~/usecase/converter/tile.converter';
+import type { TileTabOption } from '~/usecase/converter/tile.converter';
 
 import React from 'react';
 import { Text, Pressable, ScrollView } from 'react-native';
@@ -6,7 +6,7 @@ import { Text, Pressable, ScrollView } from 'react-native';
 import styles from './styles';
 
 interface TabPickerProps {
-  tabs: TileTab[];
+  tabs: TileTabOption[];
   value: string | null;
   onChange: (key: string | null) => void;
 }

@@ -81,8 +81,8 @@ const HostPage = () => {
     [tiles, query, showExited, activeTab, pinnedIds, showFinishedWorkers, sortMode]
   );
 
-  const multiWorkspace = React.useMemo(
-    () => new Set(tiles.map((t) => t.workspace?.id).filter(Boolean)).size > 1,
+  const multiTab = React.useMemo(
+    () => new Set(tiles.map((t) => t.tab?.id).filter(Boolean)).size > 1,
     [tiles]
   );
 
@@ -206,7 +206,7 @@ const HostPage = () => {
           statusLevel={section.groupStatusLevel ?? null}
           collapsed={collapsed.has(section.key)}
           tileCount={section.collapsedCount ?? section.data.length}
-          workspaceName={section.isFirstInWorkspace ? section.workspaceName : undefined}
+          tabName={section.isFirstInTab ? section.tabName : undefined}
         />
       );
     }
@@ -221,7 +221,7 @@ const HostPage = () => {
         unread={isUnread(item)}
         onOpen={openTile}
         onLongPress={openTileMenu}
-        contextLabel={sortMode !== 'projects' || section.key === 'pinned' ? tileContextLabel(item, multiWorkspace) : null}
+        contextLabel={sortMode !== 'projects' || section.key === 'pinned' ? tileContextLabel(item, multiTab) : null}
       />
     </View>
   );
