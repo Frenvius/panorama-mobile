@@ -8,7 +8,7 @@ export default StyleSheet.create({
     paddingHorizontal: 8,
     backgroundColor: COLORS.window
   },
-  tabName: {
+  spaceName: {
     fontSize: 14,
     paddingTop: 8,
     paddingBottom: 4,

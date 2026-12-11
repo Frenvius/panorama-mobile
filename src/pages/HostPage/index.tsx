@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import pageStyles from '~/styles/page.styles';
 import TileRow from '~/components/Tiles/TileRow';
-import TabPicker from '~/components/Tiles/TabPicker';
+import SpacePicker from '~/components/Tiles/SpacePicker';
 import IconButton from '~/components/commons/IconButton';
 import StatusDot from '~/components/commons/StatusDot';
 import TileSearch from '~/components/Tiles/TileSearch';
@@ -31,7 +31,7 @@ import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useHosts } from '~/usecase/context/HostsContext';
 import { ConnectionStatus } from '~/domain/enums/connection.enum';
 import {
-  listTileTabs,
+  listTileSpaces,
   terminalParams,
   splitTileSections,
   tileContextLabel
@@ -62,27 +62,27 @@ const HostPage = () => {
   const [showFinishedWorkers, setShowFinishedWorkers] = React.useState(false);
   const { pinnedIds, unreadCount, isUnread, togglePin, markRead, markUnread, markAllRead } = useTileState(id, tiles);
   const {
-    tabKey,
+    spaceKey,
     sortMode,
     collapsed,
     showExited,
-    selectTab,
+    selectSpace,
     selectSortMode,
     toggleShowExited,
     toggleCollapsed,
     setGroupsCollapsed
   } = useTileView(id);
 
-  const tabs = React.useMemo(() => listTileTabs(tiles), [tiles]);
-  const activeTab = tabs.some((t) => t.key === tabKey) ? tabKey : null;
+  const spaces = React.useMemo(() => listTileSpaces(tiles), [tiles]);
+  const activeSpace = spaces.some((s) => s.key === spaceKey) ? spaceKey : null;
 
   const { sections, workerSections, runningWorkerCount, exitedCount, hasWorkers } = React.useMemo(
-    () => splitTileSections(tiles, { query, showExited, tabKey: activeTab, pinnedIds, showFinishedWorkers, sortMode }),
-    [tiles, query, showExited, activeTab, pinnedIds, showFinishedWorkers, sortMode]
+    () => splitTileSections(tiles, { query, showExited, spaceKey: activeSpace, pinnedIds, showFinishedWorkers, sortMode }),
+    [tiles, query, showExited, activeSpace, pinnedIds, showFinishedWorkers, sortMode]
   );
 
-  const multiTab = React.useMemo(
-    () => new Set(tiles.map((t) => t.tab?.id).filter(Boolean)).size > 1,
+  const multiSpace = React.useMemo(
+    () => new Set(tiles.map((t) => t.space?.id).filter(Boolean)).size > 1,
     [tiles]
   );
 
@@ -206,7 +206,7 @@ const HostPage = () => {
           statusLevel={section.groupStatusLevel ?? null}
           collapsed={collapsed.has(section.key)}
           tileCount={section.collapsedCount ?? section.data.length}
-          tabName={section.isFirstInTab ? section.tabName : undefined}
+          spaceName={section.isFirstInSpace ? section.spaceName : undefined}
         />
       );
     }
@@ -221,7 +221,7 @@ const HostPage = () => {
         unread={isUnread(item)}
         onOpen={openTile}
         onLongPress={openTileMenu}
-        contextLabel={sortMode !== 'projects' || section.key === 'pinned' ? tileContextLabel(item, multiTab) : null}
+        contextLabel={sortMode !== 'projects' || section.key === 'pinned' ? tileContextLabel(item, multiSpace) : null}
       />
     </View>
   );
@@ -233,8 +233,8 @@ const HostPage = () => {
       {error && <Text style={pageStyles.error}>{error}</Text>}
       <SortModeTabs value={sortMode} onChange={selectSortMode} />
       <View style={styles.toolbar}>
-        <View style={styles.toolbarTabs}>
-          <TabPicker tabs={tabs} value={activeTab} onChange={selectTab} />
+        <View style={styles.toolbarSpaces}>
+          <SpacePicker spaces={spaces} value={activeSpace} onChange={selectSpace} />
         </View>
         {groupKeys.length > 1 && <CollapseAllButton allCollapsed={allCollapsed} onPress={toggleAllGroups} />}
       </View>

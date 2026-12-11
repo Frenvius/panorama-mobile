@@ -16,7 +16,7 @@ interface GroupSectionHeaderProps {
   groupKind: TileGroupKind;
   onToggle: () => void;
   statusLevel: 'alert' | 'busy' | null;
-  tabName?: string;
+  spaceName?: string;
 }
 
 const STATUS_COLOR: Record<'alert' | 'busy', string> = {
@@ -24,9 +24,9 @@ const STATUS_COLOR: Record<'alert' | 'busy', string> = {
   busy: COLORS.accent
 };
 
-const GroupSectionHeader = ({ title, tileCount, collapsed, groupKind, onToggle, statusLevel, tabName }: GroupSectionHeaderProps) => (
+const GroupSectionHeader = ({ title, tileCount, collapsed, groupKind, onToggle, statusLevel, spaceName }: GroupSectionHeaderProps) => (
   <View style={styles.container}>
-    {tabName && <Text style={styles.tabName}>{tabName}</Text>}
+    {spaceName && <Text style={styles.spaceName}>{spaceName}</Text>}
     <Pressable onPress={onToggle} style={styles.row}>
       <Feather name={collapsed ? 'chevron-right' : 'chevron-down'} size={12} color={COLORS.dim} />
       <Feather name={tileGroupIcon(groupKind) as any} size={11} color={COLORS.dim} />

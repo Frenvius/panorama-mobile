@@ -36,8 +36,8 @@ const main = async () => {
   check('tiles.list', tiles.ok === true, `${tiles.r.length} tiles`);
   const dormantCount = tiles.r.filter((t: Json) => t.dormant === true).length;
   const workerCount = tiles.r.filter((t: Json) => t.worker != null).length;
-  const tabCount = tiles.r.filter((t: Json) => t.tab != null).length;
-  console.log(`tiles breakdown: ${dormantCount} dormant, ${workerCount} workers, ${tabCount} tab-tagged`);
+  const spaceCount = tiles.r.filter((t: Json) => t.space != null).length;
+  console.log(`tiles breakdown: ${dormantCount} dormant, ${workerCount} workers, ${spaceCount} space-tagged`);
   const target =
     tiles.r.find((t: Json) => t.alive && t.kind === 'terminal' && !t.worker) ??
     tiles.r.find((t: Json) => t.alive && t.kind === 'terminal');

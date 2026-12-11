@@ -133,31 +133,31 @@ export const matchFolders = (folders: string[], query: string): string[] => {
   return folders.filter((path) => path.toLowerCase().includes(needle));
 };
 
-export const tileContextLabel = (tile: RemoteTile, multiTab: boolean): string | null => {
+export const tileContextLabel = (tile: RemoteTile, multiSpace: boolean): string | null => {
   const parts: string[] = [];
   if (tile.group?.title) parts.push(tile.group.title);
-  if (multiTab && tile.tab?.name) parts.push(tile.tab.name);
+  if (multiSpace && tile.space?.name) parts.push(tile.space.name);
   return parts.length > 0 ? parts.join(' · ') : null;
 };
 
-export interface TileTabOption {
+export interface TileSpaceOption {
   key: string;
   count: number;
   label: string;
 }
 
-export const tileTabKey = (tile: RemoteTile): string | null => tile.tab?.id ?? null;
+export const tileSpaceKey = (tile: RemoteTile): string | null => tile.space?.id ?? null;
 
-export const listTileTabs = (tiles: RemoteTile[]): TileTabOption[] => {
+export const listTileSpaces = (tiles: RemoteTile[]): TileSpaceOption[] => {
   const order: string[] = [];
   const counts = new Map<string, number>();
   const labels = new Map<string, string>();
   for (const tile of tiles) {
-    if (tile.worker != null || !tile.tab) continue;
-    const key = tile.tab.id;
+    if (tile.worker != null || !tile.space) continue;
+    const key = tile.space.id;
     if (!order.includes(key)) {
       order.push(key);
-      labels.set(key, tile.tab.name);
+      labels.set(key, tile.space.name);
       counts.set(key, 0);
     }
     counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -174,15 +174,15 @@ export interface TileSection {
   runningWorkerCount?: number;
   groupKind?: TileGroupKind | null;
   groupStatusLevel?: 'alert' | 'busy' | null;
-  isFirstInTab?: boolean;
-  tabName?: string;
+  isFirstInSpace?: boolean;
+  spaceName?: string;
 }
 
 interface SplitOptions {
   query: string;
   showExited: boolean;
   sortMode?: SortMode;
-  tabKey?: string | null;
+  spaceKey?: string | null;
   pinnedIds?: Set<string>;
   showFinishedWorkers: boolean;
 }
@@ -205,19 +205,19 @@ const buildProjectsSections = (
   nonWorkerTiles: RemoteTile[],
   apply: (items: RemoteTile[]) => RemoteTile[]
 ): TileSection[] => {
-  const tabOrder: string[] = [];
-  const tabNames = new Map<string, string>();
+  const spaceOrder: string[] = [];
+  const spaceNames = new Map<string, string>();
 
   type GroupEntry = { group: TileGroup | null; tiles: RemoteTile[] };
-  const tabGroups = new Map<string, Map<string, GroupEntry>>();
+  const spaceGroups = new Map<string, Map<string, GroupEntry>>();
 
   for (const tile of nonWorkerTiles) {
-    if (!tile.tab) continue;
-    const { id, name } = tile.tab;
-    if (!tabOrder.includes(id)) tabOrder.push(id);
-    tabNames.set(id, name);
-    if (!tabGroups.has(id)) tabGroups.set(id, new Map());
-    const groups = tabGroups.get(id)!;
+    if (!tile.space) continue;
+    const { id, name } = tile.space;
+    if (!spaceOrder.includes(id)) spaceOrder.push(id);
+    spaceNames.set(id, name);
+    if (!spaceGroups.has(id)) spaceGroups.set(id, new Map());
+    const groups = spaceGroups.get(id)!;
     const gKey = tile.group?.key ?? '__ungrouped__';
     if (!groups.has(gKey)) groups.set(gKey, { group: tile.group ?? null, tiles: [] });
     groups.get(gKey)!.tiles.push(tile);
@@ -225,9 +225,9 @@ const buildProjectsSections = (
 
   const sections: TileSection[] = [];
 
-  for (const tabId of tabOrder) {
-    const groups = tabGroups.get(tabId)!;
-    const tabName = tabNames.get(tabId) ?? '';
+  for (const spaceId of spaceOrder) {
+    const groups = spaceGroups.get(spaceId)!;
+    const spaceName = spaceNames.get(spaceId) ?? '';
 
     const sortedGroups = [...groups.entries()].sort(([, a], [, b]) => {
       const ai = a.group?.index ?? 9999;
@@ -248,29 +248,29 @@ const buildProjectsSections = (
 
       if (!group) {
         sections.push({
-          key: `tab-${tabId}-ungrouped`,
-          title: tabName,
+          key: `space-${spaceId}-ungrouped`,
+          title: spaceName,
           data: filtered,
           groupKind: null,
           groupStatusLevel: groupStatusLevel(filtered),
-          isFirstInTab: firstGroup
+          isFirstInSpace: firstGroup
         });
       } else {
         sections.push({
-          key: `tab-${tabId}-${gKey}`,
+          key: `space-${spaceId}-${gKey}`,
           title: group.title,
           data: filtered,
           groupKind: group.kind,
           groupStatusLevel: groupStatusLevel(filtered),
-          isFirstInTab: firstGroup,
-          tabName: firstGroup ? tabName : undefined
+          isFirstInSpace: firstGroup,
+          spaceName: firstGroup ? spaceName : undefined
         });
       }
       firstGroup = false;
     }
   }
 
-  const otherTiles = nonWorkerTiles.filter((t) => !t.tab);
+  const otherTiles = nonWorkerTiles.filter((t) => !t.space);
   const otherFiltered = apply(sortByLastActivity(otherTiles));
   if (otherFiltered.length > 0) {
     sections.push({
@@ -279,7 +279,7 @@ const buildProjectsSections = (
       data: otherFiltered,
       groupKind: null,
       groupStatusLevel: groupStatusLevel(otherFiltered),
-      isFirstInTab: false
+      isFirstInSpace: false
     });
   }
 
@@ -311,14 +311,14 @@ const buildAttentionSections = (
 };
 
 export const splitTileSections = (tiles: RemoteTile[], options: SplitOptions): SplitResult => {
-  const { query, showExited, tabKey, pinnedIds, showFinishedWorkers, sortMode = 'projects' } = options;
+  const { query, showExited, spaceKey, pinnedIds, showFinishedWorkers, sortMode = 'projects' } = options;
   const searchWorkers = (items: RemoteTile[]) => searchTiles(items, query);
   const apply = (items: RemoteTile[]) => (showExited ? items : items.filter((t) => !isExitedTile(t)));
   const isPinned = (tile: RemoteTile) => Boolean(pinnedIds?.has(tile.tileId));
 
   const workerTiles = tiles.filter((t) => t.worker != null);
   const nonWorkerTiles = searchTiles(
-    tiles.filter((t) => t.worker == null && (tabKey == null || tileTabKey(t) === tabKey)),
+    tiles.filter((t) => t.worker == null && (spaceKey == null || tileSpaceKey(t) === spaceKey)),
     query
   );
   const exitedCount = nonWorkerTiles.filter(isExitedTile).length;

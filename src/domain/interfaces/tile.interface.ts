@@ -11,7 +11,7 @@ export type TileSnippet = { role: 'user' | 'agent'; text: string } | { cmd: stri
 
 export type WorkerStatus = 'running' | 'reported' | 'failed' | 'stopped' | 'stale';
 
-export interface TileTab {
+export interface TileSpace {
   id: string;
   name: string;
 }
@@ -44,7 +44,7 @@ export interface RemoteTile {
   branch: string | null;
   dormant?: boolean | null;
   worker?: TileWorker | null;
-  tab?: TileTab | null;
+  space?: TileSpace | null;
   status?: AgentStatus | null;
   snippet?: TileSnippet | null;
   lastActivity?: number | null;

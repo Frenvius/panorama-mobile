@@ -1,24 +1,24 @@
-import type { TileTabOption } from '~/usecase/converter/tile.converter';
+import type { TileSpaceOption } from '~/usecase/converter/tile.converter';
 
 import React from 'react';
 import { Text, Pressable, ScrollView } from 'react-native';
 
 import styles from './styles';
 
-interface TabPickerProps {
-  tabs: TileTabOption[];
+interface SpacePickerProps {
+  spaces: TileSpaceOption[];
   value: string | null;
   onChange: (key: string | null) => void;
 }
 
-interface TabChipProps {
+interface SpaceChipProps {
   label: string;
   count?: number;
   selected: boolean;
   onPress: () => void;
 }
 
-const TabChip = ({ label, count, selected, onPress }: TabChipProps) => (
+const SpaceChip = ({ label, count, selected, onPress }: SpaceChipProps) => (
   <Pressable onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}>
     <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1}>
       {label}
@@ -27,8 +27,8 @@ const TabChip = ({ label, count, selected, onPress }: TabChipProps) => (
   </Pressable>
 );
 
-const TabPicker = ({ tabs, value, onChange }: TabPickerProps) => {
-  if (tabs.length < 2) return null;
+const SpacePicker = ({ spaces, value, onChange }: SpacePickerProps) => {
+  if (spaces.length < 2) return null;
 
   return (
     <ScrollView
@@ -37,18 +37,18 @@ const TabPicker = ({ tabs, value, onChange }: TabPickerProps) => {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.content}
     >
-      <TabChip label="All" selected={value === null} onPress={() => onChange(null)} />
-      {tabs.map((tab) => (
-        <TabChip
-          key={tab.key}
-          label={tab.label}
-          count={tab.count}
-          selected={value === tab.key}
-          onPress={() => onChange(tab.key)}
+      <SpaceChip label="All" selected={value === null} onPress={() => onChange(null)} />
+      {spaces.map((space) => (
+        <SpaceChip
+          key={space.key}
+          label={space.label}
+          count={space.count}
+          selected={value === space.key}
+          onPress={() => onChange(space.key)}
         />
       ))}
     </ScrollView>
   );
 };
 
-export default TabPicker;
+export default SpacePicker;

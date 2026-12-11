@@ -17,7 +17,7 @@ export default StyleSheet.create({
     alignItems: 'flex-end',
     flexDirection: 'row'
   },
-  toolbarTabs: {
+  toolbarSpaces: {
     flex: 1
   },
   nested: {

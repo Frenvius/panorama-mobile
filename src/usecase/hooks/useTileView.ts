@@ -5,7 +5,8 @@ import React from 'react';
 import { readJson, writeJson } from '~/adapter/storage/secure.storage';
 
 interface StoredTileView {
-  tabKey: string | null;
+  spaceKey?: string | null;
+  tabKey?: string | null;
   collapsed: string[];
   sortMode?: SortMode;
   showExited?: boolean;
@@ -14,11 +15,11 @@ interface StoredTileView {
 interface TileView {
   sortMode: SortMode;
   showExited: boolean;
-  tabKey: string | null;
+  spaceKey: string | null;
   collapsed: Set<string>;
 }
 
-const DEFAULT_VIEW: TileView = { tabKey: null, collapsed: new Set(), sortMode: 'projects', showExited: false };
+const DEFAULT_VIEW: TileView = { spaceKey: null, collapsed: new Set(), sortMode: 'projects', showExited: false };
 
 const sanitizeHostId = (id: string): string => id.replace(/[^A-Za-z0-9._-]/g, '_');
 
@@ -32,7 +33,7 @@ export const useTileView = (hostId: string) => {
       .then((stored) => {
         if (!stored) return;
         setView({
-          tabKey: stored.tabKey ?? null,
+          spaceKey: stored.spaceKey !== undefined ? (stored.spaceKey ?? null) : (stored.tabKey ?? null),
           collapsed: new Set(stored.collapsed ?? []),
           sortMode: stored.sortMode ?? 'projects',
           showExited: stored.showExited ?? false
@@ -47,7 +48,7 @@ export const useTileView = (hostId: string) => {
     const next = { ...view, ...patch };
     setView(next);
     const stored: StoredTileView = {
-      tabKey: next.tabKey,
+      spaceKey: next.spaceKey,
       sortMode: next.sortMode,
       showExited: next.showExited,
       collapsed: [...next.collapsed]
@@ -55,7 +56,7 @@ export const useTileView = (hostId: string) => {
     writeJson(storageKey, stored).catch((e) => console.warn('useTileView write error', e));
   };
 
-  const selectTab = (tabKey: string | null) => update({ tabKey });
+  const selectSpace = (spaceKey: string | null) => update({ spaceKey });
 
   const selectSortMode = (sortMode: SortMode) => update({ sortMode });
 
@@ -77,5 +78,5 @@ export const useTileView = (hostId: string) => {
     update({ collapsed });
   };
 
-  return { ...view, selectTab, selectSortMode, toggleShowExited, toggleCollapsed, setGroupsCollapsed };
+  return { ...view, selectSpace, selectSortMode, toggleShowExited, toggleCollapsed, setGroupsCollapsed };
 };
