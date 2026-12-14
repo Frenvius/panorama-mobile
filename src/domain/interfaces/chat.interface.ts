@@ -68,11 +68,17 @@ export interface ChatContext {
   window?: number;
 }
 
+export interface QueuedMessage {
+  id: string;
+  text: string;
+}
+
 export interface ChatHistory {
   reset: boolean;
   offset: number;
   items: ChatItem[];
   sessionId: string;
+  queue?: QueuedMessage[];
   live?: LiveState | null;
   model?: string | null;
   effort?: string | null;
@@ -95,6 +101,6 @@ export interface ToolEntry {
   state: ToolState;
 }
 
-export type ImageEntry = { id: string; kind: 'image'; ref: string };
+export type ImageEntry = { id: string; kind: 'image'; refs: string[] };
 
 export type ChatEntry = { id: string; kind: 'user' | 'assistant' | 'notice'; text: string } | ToolEntry | ImageEntry;

@@ -15,7 +15,7 @@ interface QuestionCardProps {
   prompt: QuestionPrompt;
   agent?: string | null;
   onAnswer: AnswerHandler;
-  onOpenTerminal: () => void;
+  onOpenTerminal?: () => void;
 }
 
 const QuestionCard = ({ prompt, agent, onAnswer, onOpenTerminal }: QuestionCardProps) => {
@@ -51,9 +51,11 @@ const QuestionCard = ({ prompt, agent, onAnswer, onOpenTerminal }: QuestionCardP
         <Pressable onPress={send} disabled={!ready} style={[cardStyles.button, cardStyles.primary, !ready && cardStyles.disabled]}>
           <Text style={cardStyles.primaryLabel}>Send answer</Text>
         </Pressable>
-        <Pressable onPress={onOpenTerminal} style={cardStyles.button}>
-          <Text style={cardStyles.label}>Terminal</Text>
-        </Pressable>
+        {onOpenTerminal && (
+          <Pressable onPress={onOpenTerminal} style={cardStyles.button}>
+            <Text style={cardStyles.label}>Terminal</Text>
+          </Pressable>
+        )}
       </View>
       {error && <Text style={cardStyles.error}>{error}</Text>}
     </View>

@@ -10,6 +10,9 @@ export default StyleSheet.create({
     gap: 16,
     padding: 16
   },
+  footer: {
+    gap: 16
+  },
   working: {
     gap: 8,
     flexDirection: 'row',

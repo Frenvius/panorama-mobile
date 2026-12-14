@@ -5,7 +5,7 @@ import { View, Text, Pressable } from 'react-native';
 
 import { COLORS } from '~/usecase/util/constants';
 import { usePrefs } from '~/usecase/context/PrefsContext';
-import ChatImage from '~/components/Chat/ChatImage';
+import ImageStrip from '~/components/Chat/ImageStrip';
 
 import styles from './styles';
 
@@ -44,7 +44,7 @@ const ToolLine = ({ tool }: ToolLineProps) => {
       )}
       {tool.images.length > 0 && (
         <View style={styles.images}>
-          {tool.images.map((ref) => <ChatImage key={ref} imageRef={ref} fromUser={false} />)}
+          <ImageStrip refs={tool.images} fromUser={false} />
         </View>
       )}
     </Pressable>

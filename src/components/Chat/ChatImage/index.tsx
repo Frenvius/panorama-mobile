@@ -10,9 +10,10 @@ import styles, { THUMB_SIZE } from './styles';
 interface ChatImageProps {
   imageRef: string;
   fromUser: boolean;
+  squareSize?: number;
 }
 
-const ChatImage = ({ imageRef, fromUser }: ChatImageProps) => {
+const ChatImage = ({ imageRef, fromUser, squareSize }: ChatImageProps) => {
   const loader = useChatImageLoader();
   const [uri, setUri] = React.useState<string | null>(null);
   const [fetchError, setFetchError] = React.useState(false);
@@ -51,11 +52,14 @@ const ChatImage = ({ imageRef, fromUser }: ChatImageProps) => {
   }
 
   if (!uri || !imageReady) {
-    return <View style={[styles.placeholder, alignStyle]}><ActivityIndicator color={COLORS.dim} /></View>;
+    const sized = squareSize ? { width: squareSize, height: squareSize } : null;
+    return <View style={[styles.placeholder, sized, alignStyle]}><ActivityIndicator color={COLORS.dim} /></View>;
   }
 
-  const imgWidth = aspect >= 1 ? THUMB_SIZE : THUMB_SIZE * aspect;
-  const imgHeight = aspect >= 1 ? THUMB_SIZE / aspect : THUMB_SIZE;
+  const boxWidth = aspect >= 1 ? THUMB_SIZE : THUMB_SIZE * aspect;
+  const boxHeight = aspect >= 1 ? THUMB_SIZE / aspect : THUMB_SIZE;
+  const imgWidth = squareSize ?? boxWidth;
+  const imgHeight = squareSize ?? boxHeight;
 
   return (
     <>

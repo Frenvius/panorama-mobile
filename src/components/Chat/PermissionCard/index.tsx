@@ -13,7 +13,7 @@ interface PermissionCardProps {
   prompt: ToolPrompt;
   agent?: string | null;
   onAnswer: AnswerHandler;
-  onOpenTerminal: () => void;
+  onOpenTerminal?: () => void;
 }
 
 const PermissionCard = ({ prompt, agent, onAnswer, onOpenTerminal }: PermissionCardProps) => {
@@ -38,9 +38,11 @@ const PermissionCard = ({ prompt, agent, onAnswer, onOpenTerminal }: PermissionC
         <Pressable onPress={deny} disabled={busy} style={[styles.button, busy && styles.disabled]}>
           <Text style={styles.label}>Deny</Text>
         </Pressable>
-        <Pressable onPress={onOpenTerminal} style={styles.button}>
-          <Text style={styles.label}>Terminal</Text>
-        </Pressable>
+        {onOpenTerminal && (
+          <Pressable onPress={onOpenTerminal} style={styles.button}>
+            <Text style={styles.label}>Terminal</Text>
+          </Pressable>
+        )}
       </View>
       {prompt.always && (
         <Pressable onPress={always} disabled={busy} style={[styles.always, busy && styles.disabled]}>

@@ -10,9 +10,10 @@ import ToolLine from '~/components/Chat/ToolLine';
 import LiveBlock from '~/components/Chat/LiveBlock';
 import LatestPill from '~/components/Chat/LatestPill';
 import PromptCard from '~/components/Chat/PromptCard';
-import ChatImage from '~/components/Chat/ChatImage';
+import ImageStrip from '~/components/Chat/ImageStrip';
 import ChatNotice from '~/components/Chat/ChatNotice';
 import ChatMessage from '~/components/Chat/ChatMessage';
+import QueuedMessages from '~/components/Chat/QueuedMessages';
 import { COLORS, agentLabel } from '~/usecase/util/constants';
 import { useChatFeedback } from '~/usecase/hooks/useChatFeedback';
 
@@ -21,13 +22,13 @@ import styles from './styles';
 interface AgentChatProps {
   chat: AgentChatState;
   agent?: string | null;
-  onOpenTerminal: () => void;
+  onOpenTerminal?: () => void;
 }
 
 const renderEntry: ListRenderItem<ChatEntry> = ({ item }) => {
   if (item.kind === 'tool') return <ToolLine tool={item} />;
   if (item.kind === 'notice') return <ChatNotice text={item.text} />;
-  if (item.kind === 'image') return <ChatImage imageRef={item.ref} fromUser />;
+  if (item.kind === 'image') return <ImageStrip refs={item.refs} fromUser />;
   return <ChatMessage text={item.text} fromUser={item.kind === 'user'} />;
 };
 
@@ -37,14 +38,15 @@ const KEEP_READING_POSITION = { minIndexForVisible: 0 };
 const PIN_THRESHOLD = 24;
 
 const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
-  const { entries, live, status, prompt, error, loaded, busy, compacting, answer } = chat;
+  const { entries, live, status, prompt, error, loaded, busy, compacting, answer, queue } = chat;
   const listRef = React.useRef<FlatList<ChatEntry>>(null);
   const pinnedToBottom = React.useRef(true);
   const [following, setFollowing] = React.useState(true);
   const unseen = useChatFeedback({ lastEntryId: entries.at(-1)?.id, busy, status, following });
 
   const followOutput = () => {
-    if (pinnedToBottom.current) listRef.current?.scrollToEnd({ animated: false });
+    if (!pinnedToBottom.current) return;
+    requestAnimationFrame(() => listRef.current?.getNativeScrollRef()?.scrollToEnd({ animated: false }));
   };
 
   const setPinned = (pinned: boolean) => {
@@ -59,7 +61,7 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
 
   const jumpToLatest = () => {
     setPinned(true);
-    listRef.current?.scrollToEnd({ animated: true });
+    listRef.current?.getNativeScrollRef()?.scrollToEnd({ animated: true });
   };
 
   if (!loaded) {
@@ -95,7 +97,7 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
         />
       );
     }
-    if (status === 'waiting') {
+    if (status === 'waiting' && onOpenTerminal) {
       return (
         <Pressable onPress={onOpenTerminal} style={styles.waiting}>
           <Text style={styles.waitingLabel}>{agentLabel(agent)} is waiting for you. Open the terminal to answer.</Text>
@@ -104,6 +106,13 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
     }
     return renderActivity();
   };
+
+  const renderFooter = () => (
+    <View style={styles.footer}>
+      {renderStatus()}
+      {queue.length > 0 && <QueuedMessages queue={queue} />}
+    </View>
+  );
 
   return (
     <View style={styles.chat}>
@@ -116,7 +125,7 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
         onScrollEndDrag={trackPin}
         onMomentumScrollEnd={trackPin}
         onContentSizeChange={followOutput}
-        ListFooterComponent={renderStatus()}
+        ListFooterComponent={renderFooter()}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         maintainVisibleContentPosition={KEEP_READING_POSITION}

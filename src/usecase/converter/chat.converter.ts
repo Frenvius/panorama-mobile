@@ -30,15 +30,25 @@ export const appendChatItems = (prev: ChatItem[], incoming: ChatItem[]): ChatIte
   return out;
 };
 
+const imageRun = (items: ChatItem[], start: number): string[] => {
+  const refs: string[] = [];
+  for (let i = start; i < items.length; i++) {
+    const item = items[i];
+    if (item.kind !== 'image') break;
+    refs.push(item.ref);
+  }
+  return refs;
+};
+
 export const toChatEntries = (items: ChatItem[]): ChatEntry[] => {
   const results = new Map<string, Extract<ChatItem, { kind: 'toolResult' }>>();
   items.forEach((item) => {
     if (item.kind === 'toolResult') results.set(item.toolUseId, item);
   });
 
-  return items.flatMap((item): ChatEntry[] => {
+  return items.flatMap((item, index): ChatEntry[] => {
     if (item.kind === 'toolResult') return [];
-    if (item.kind === 'image') return [{ id: item.id, kind: 'image', ref: item.ref }];
+    if (item.kind === 'image') return items[index - 1]?.kind === 'image' ? [] : [{ id: item.id, kind: 'image', refs: imageRun(items, index) }];
     if (item.kind !== 'tool') return [item];
     const result = results.get(item.toolUseId);
     const state = !result ? 'running' : result.isError ? 'error' : 'ok';

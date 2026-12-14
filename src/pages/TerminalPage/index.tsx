@@ -48,9 +48,14 @@ const TerminalPage = () => {
   const keyboardInset = useKeyboardInset();
   const { host, tile, title, agent, kind = 'terminal' } = useLocalSearchParams<TerminalParams>();
   const { client, status } = useHostClient(host);
-  const chatAvailable = isChatAgent(agent);
-  const interactive = kind === 'terminal';
-  const [showChat, setShowChat] = React.useState(chatAvailable);
+  const { tiles } = useTiles(client, status);
+  const currentTile = tiles.find((item) => item.tileId === tile);
+  const tileKind = currentTile?.kind ?? kind;
+  const isChatTile = tileKind === 'chat';
+  const chatAvailable = isChatTile || isChatAgent(agent);
+  const interactive = tileKind === 'terminal';
+  const [chatPicked, setShowChat] = React.useState(chatAvailable);
+  const showChat = isChatTile || chatPicked;
   const [view, setView] = React.useState<TermView>(agent ? 'grid' : 'text');
   const [error, setError] = React.useState<string | null>(null);
   const [toolbarOpen, setToolbarOpen] = React.useState(false);
@@ -60,10 +65,8 @@ const TerminalPage = () => {
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [modifiers, setModifiers] = React.useState({ ctrl: 0, alt: 0, shift: 0 });
   const modifierRef = React.useRef(modifiers);
-  const { tiles } = useTiles(client, status);
   useMarkTileRead(host, tile, tiles);
-  const currentTile = tiles.find((item) => item.tileId === tile);
-  const isClaude = (agent || currentTile?.agent) === 'claude';
+  const isClaude = !isChatTile && (agent || currentTile?.agent) === 'claude';
   const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, upload } = useAttachments(client, tile);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
   const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
@@ -160,6 +163,9 @@ const TerminalPage = () => {
   };
 
   const interrupt = () => sendKey(AGENT_KEYS.interrupt);
+  const agentStop = React.useCallback(() => {
+    client?.request('agent.stop', { tileId: tile }).catch((e: unknown) => setError(String(e)));
+  }, [client, tile]);
   const toggleView = () => setShowChat((current) => !current);
   const openTerminal = () => setShowChat(false);
   const toggleLayout = () => setView((current) => (current === 'text' ? 'grid' : 'text'));
@@ -184,7 +190,7 @@ const TerminalPage = () => {
   };
 
   const actions: ToolbarAction[] = [
-    chatAvailable && { icon: showChat ? 'terminal' : 'message-square', label: showChat ? 'Terminal' : 'Chat', onPress: toggleView },
+    !isChatTile && chatAvailable && { icon: showChat ? 'terminal' : 'message-square', label: showChat ? 'Terminal' : 'Chat', onPress: toggleView },
     isClaude && { icon: 'clock', label: 'Conversations', onPress: openConversations },
     !agent && { icon: view === 'text' ? 'grid' : 'align-left', label: view === 'text' ? 'Grid' : 'Text', onPress: toggleLayout },
     interactive && { icon: 'play', label: 'Run', onPress: openRun },
@@ -223,7 +229,7 @@ const TerminalPage = () => {
       {toolbarOpen && <TileToolbar actions={actions} />}
       {showChat ? (
         <ChatImageProvider loader={chatImageLoader}>
-          <AgentChat chat={chat} agent={agent} onOpenTerminal={openTerminal} />
+          <AgentChat chat={chat} agent={agent} onOpenTerminal={isChatTile ? undefined : openTerminal} />
         </ChatImageProvider>
       ) : (
         <TerminalView client={client} tileId={tile} view={view} />
@@ -249,12 +255,12 @@ const TerminalPage = () => {
         onRefresh={conversations.refresh}
       />
       <QuickCommands visible={commandsOpen} onClose={() => setCommandsOpen(false)} onRun={runCommand} projectPath={currentTile?.group?.path ?? currentTile?.cwd ?? undefined} cwd={currentTile?.cwd ?? undefined} />
-      {interactive && (
+      {(interactive || isChatTile) && (
         <Composer
           inputRef={inputRef}
           onModifiedInput={sendModifiedInput}
           onSubmit={submit}
-          onStop={chat.busy ? interrupt : undefined}
+          onStop={isChatTile ? (chat.busy && hasCap('agent.stop') ? agentStop : undefined) : (chat.busy ? interrupt : undefined)}
           placeholder={agent ? `Message ${agent}` : 'Type a command'}
           attachments={
             chatAvailable

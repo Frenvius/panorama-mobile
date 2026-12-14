@@ -1,5 +1,5 @@
 import type { PanoramaClient } from '~/adapter/transport/panorama.client';
-import type { ChatContext, ChatItem, LiveState, AgentPrompt, AgentStatus, ChatHistory, PromptAnswer } from '~/domain/interfaces/chat.interface';
+import type { ChatItem, LiveState, ChatContext, AgentPrompt, AgentStatus, ChatHistory, PromptAnswer, QueuedMessage } from '~/domain/interfaces/chat.interface';
 
 import React from 'react';
 
@@ -21,6 +21,7 @@ export const useAgentChat = (client: PanoramaClient | null, tileId: string) => {
   const [effort, setEffort] = React.useState<string | null>(null);
   const [context, setContext] = React.useState<ChatContext | null>(null);
   const [compacting, setCompacting] = React.useState(false);
+  const [queue, setQueue] = React.useState<QueuedMessage[]>([]);
 
   React.useEffect(() => {
     if (!client) return;
@@ -35,6 +36,7 @@ export const useAgentChat = (client: PanoramaClient | null, tileId: string) => {
       if (history.effort !== undefined) setEffort(history.effort ?? null);
       if (history.context !== undefined) setContext(history.context ?? null);
       if (history.compacting !== undefined) setCompacting(history.compacting ?? false);
+      if (history.queue !== undefined) setQueue(history.queue);
       if (history.reset) setItems(appendChatItems([], history.items));
       else if (history.items.length > 0) setItems((prev) => appendChatItems(prev, history.items).slice(-MAX_ITEMS));
     };
@@ -57,7 +59,7 @@ export const useAgentChat = (client: PanoramaClient | null, tileId: string) => {
   const shownLive = React.useMemo(() => visibleLive(live, entries), [live, entries]);
   const busy = status !== 'waiting' && (status === 'busy' || shownLive !== null || compacting);
 
-  return { entries, live: shownLive, status, prompt, error, loaded, busy, compacting, answer, model, effort, context };
+  return { entries, live: shownLive, status, prompt, error, loaded, busy, compacting, answer, model, effort, context, queue };
 };
 
 export type AgentChatState = ReturnType<typeof useAgentChat>;

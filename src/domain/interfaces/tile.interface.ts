@@ -1,9 +1,9 @@
 import type { AgentStatus } from '~/domain/interfaces/chat.interface';
 import type { TileAccount } from '~/domain/interfaces/account.interface';
 
-export type TileKind = 'run' | 'build' | 'terminal' | 'canvas';
+export type TileKind = 'run' | 'build' | 'terminal' | 'canvas' | 'chat';
 
-export type TileType = 'term' | 'note' | 'code' | 'editor' | 'image' | 'graph' | 'browser' | 'orch' | null;
+export type TileType = 'term' | 'note' | 'code' | 'editor' | 'image' | 'graph' | 'browser' | 'orch' | 'chat' | null;
 
 export type TileGroupKind = 'frame' | 'path' | 'loose';
 

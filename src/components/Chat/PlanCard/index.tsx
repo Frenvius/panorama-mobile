@@ -14,7 +14,7 @@ interface PlanCardProps {
   prompt: PlanPrompt;
   agent?: string | null;
   onAnswer: AnswerHandler;
-  onOpenTerminal: () => void;
+  onOpenTerminal?: () => void;
 }
 
 const APPROVALS: { mode: PlanMode; label: string }[] = [
@@ -65,9 +65,11 @@ const PlanCard = ({ prompt, agent, onAnswer, onOpenTerminal }: PlanCardProps) =>
         <Pressable onPress={revise} disabled={!canRevise} style={[cardStyles.button, !canRevise && cardStyles.disabled]}>
           <Text style={cardStyles.label}>Keep planning</Text>
         </Pressable>
-        <Pressable onPress={onOpenTerminal} style={cardStyles.button}>
-          <Text style={cardStyles.label}>Terminal</Text>
-        </Pressable>
+        {onOpenTerminal && (
+          <Pressable onPress={onOpenTerminal} style={cardStyles.button}>
+            <Text style={cardStyles.label}>Terminal</Text>
+          </Pressable>
+        )}
       </View>
       {error && <Text style={cardStyles.error}>{error}</Text>}
     </View>

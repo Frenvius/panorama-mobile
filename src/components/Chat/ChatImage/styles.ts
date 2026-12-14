@@ -21,9 +21,11 @@ export default StyleSheet.create({
     backgroundColor: COLORS.raised
   },
   thumb: {
+    borderWidth: 1,
     borderRadius: 12,
     marginVertical: 4,
-    overflow: 'hidden'
+    overflow: 'hidden',
+    borderColor: COLORS.faint
   },
   error: {
     fontSize: 12,

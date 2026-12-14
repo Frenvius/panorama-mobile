@@ -52,6 +52,7 @@ export const tileIcon = (tile: RemoteTile): string => {
   if (tile.type === 'browser') return 'globe';
   if (tile.kind === 'run') return 'play';
   if (tile.kind === 'build') return 'package';
+  if (tile.kind === 'chat') return 'message-circle';
   return 'terminal';
 };
 

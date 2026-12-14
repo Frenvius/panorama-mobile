@@ -11,7 +11,7 @@ interface PromptCardProps {
   prompt: AgentPrompt;
   agent?: string | null;
   onAnswer: AnswerHandler;
-  onOpenTerminal: () => void;
+  onOpenTerminal?: () => void;
 }
 
 const PromptCard = ({ prompt, agent, onAnswer, onOpenTerminal }: PromptCardProps) => {
