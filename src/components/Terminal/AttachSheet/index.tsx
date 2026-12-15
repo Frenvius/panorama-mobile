@@ -23,9 +23,22 @@ interface AttachSheetProps {
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const AttachSheet = ({ visible, model, effort, onClose, onFiles, onCamera, onPhotos }: AttachSheetProps) => {
-  const pickCamera = () => { onClose(); onCamera(); };
-  const pickPhotos = () => { onClose(); onPhotos(); };
-  const pickFiles = () => { onClose(); onFiles(); };
+  const pendingRef = React.useRef<(() => void) | null>(null);
+
+  const closeThen = (action: () => void) => {
+    pendingRef.current = action;
+    onClose();
+  };
+
+  const runPending = React.useCallback(() => {
+    const action = pendingRef.current;
+    pendingRef.current = null;
+    action?.();
+  }, []);
+
+  const pickCamera = () => closeThen(onCamera);
+  const pickPhotos = () => closeThen(onPhotos);
+  const pickFiles = () => closeThen(onFiles);
 
   const tiles: { icon: IconName; label: string; onPress: () => void }[] = [
     { icon: 'camera', label: 'Camera', onPress: pickCamera },
@@ -34,7 +47,7 @@ const AttachSheet = ({ visible, model, effort, onClose, onFiles, onCamera, onPho
   ];
 
   return (
-    <BottomSheet visible={visible} title="Add context" onClose={onClose}>
+    <BottomSheet visible={visible} title="Add context" onClose={onClose} onHidden={runPending}>
       <View style={styles.tiles}>
         {tiles.map((tile) => (
           <View key={tile.label} style={styles.tileSlot}>

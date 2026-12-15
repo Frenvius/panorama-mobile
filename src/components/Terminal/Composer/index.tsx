@@ -2,7 +2,7 @@ import type { ImageSource, PickedFile, PickedImage } from '~/domain/interfaces/a
 
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { View, Text, Animated, TextInput, LayoutAnimation } from 'react-native';
+import { View, Text, Animated, TextInput } from 'react-native';
 
 import ScalePress from '~/components/commons/ScalePress';
 import AttachSheet from '~/components/Terminal/AttachSheet';
@@ -59,10 +59,6 @@ const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputR
   const stopScale = stopProgress.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
   const sendScale = stopProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.6] });
   const sendVisibility = Animated.multiply(sendOpacity, Animated.subtract(1, stopProgress));
-
-  React.useEffect(() => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-  }, [attachmentCount]);
 
   const submit = () => {
     if (sendDisabled) return;
