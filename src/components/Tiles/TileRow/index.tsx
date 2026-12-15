@@ -2,7 +2,7 @@ import type { RemoteTile } from '~/domain/interfaces/tile.interface';
 
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, Vibration } from 'react-native';
 
 import { COLORS } from '~/usecase/util/constants';
 import {
@@ -20,6 +20,8 @@ import styles from './styles';
 
 const baseName = (path: string | null | undefined): string | null =>
   path?.split(/[\\/]/).filter(Boolean).pop() ?? null;
+
+const LONG_PRESS_BUZZ_MS = 20;
 
 interface TileRowProps {
   tile: RemoteTile;
@@ -41,7 +43,10 @@ const TileRow = ({ tile, unread, onOpen, onLongPress, contextLabel }: TileRowPro
   const driftedLabel = tile.group?.drifted ? baseName(tile.cwd) : null;
 
   const handlePress = () => onOpen(tile);
-  const handleLongPress = () => onLongPress?.(tile);
+  const handleLongPress = () => {
+    Vibration.vibrate(LONG_PRESS_BUZZ_MS);
+    onLongPress?.(tile);
+  };
 
   return (
     <Pressable
