@@ -55,6 +55,7 @@ const TerminalPage = () => {
   const isChatTile = tileKind === 'chat';
   const chatAvailable = isChatTile || isChatAgent(agent);
   const interactive = tileKind === 'terminal';
+  const hasWorkspace = interactive || isChatTile;
   const [chatPicked, setShowChat] = React.useState(chatAvailable);
   const showChat = isChatTile || chatPicked;
   const [view, setView] = React.useState<TermView>(agent ? 'grid' : 'text');
@@ -194,9 +195,9 @@ const TerminalPage = () => {
     !isChatTile && chatAvailable && { icon: showChat ? 'terminal' : 'message-square', label: showChat ? 'Terminal' : 'Chat', onPress: toggleView },
     isClaude && { icon: 'clock', label: 'Conversations', onPress: openConversations },
     !agent && { icon: view === 'text' ? 'grid' : 'align-left', label: view === 'text' ? 'Grid' : 'Text', onPress: toggleLayout },
-    interactive && { icon: 'play', label: 'Run', onPress: openRun },
-    interactive && { icon: 'git-branch', label: 'Git', onPress: openGit },
-    interactive && { icon: 'folder', label: 'Files', onPress: openFiles },
+    hasWorkspace && { icon: 'play', label: 'Run', onPress: openRun },
+    hasWorkspace && { icon: 'git-branch', label: 'Git', onPress: openGit },
+    hasWorkspace && { icon: 'folder', label: 'Files', onPress: openFiles },
     interactive && { icon: 'zap', label: 'Commands', onPress: () => setCommandsOpen(true) }
   ].filter((action): action is ToolbarAction => Boolean(action));
 
