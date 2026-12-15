@@ -8,7 +8,7 @@ export default StyleSheet.create({
     marginBottom: 8,
     borderRadius: 22,
     overflow: 'hidden',
-    marginHorizontal: 16,
+    marginHorizontal: 12,
     borderColor: COLORS.border,
     backgroundColor: COLORS.raised
   },

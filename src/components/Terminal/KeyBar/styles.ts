@@ -9,7 +9,7 @@ export default StyleSheet.create({
   bar: {
     gap: 8,
     paddingVertical: 8,
-    paddingHorizontal: 8
+    paddingHorizontal: 12
   },
   key: {
     minWidth: 48,
