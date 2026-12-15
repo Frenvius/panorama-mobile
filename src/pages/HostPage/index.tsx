@@ -273,23 +273,25 @@ const HostPage = () => {
         )}
         {tiles.length > 0 && <TileSearch query={query} onQueryChange={setQuery} />}
       </View>
-      <SectionList
-        style={{ flex: 1, minHeight: 0 }}
-        sections={allSections}
-        stickySectionHeadersEnabled
-        keyboardShouldPersistTaps="handled"
-        keyExtractor={(tile) => tile.tileId}
-        contentContainerStyle={styles.listContent}
-        renderItem={renderItem}
-        renderSectionHeader={renderSectionHeader}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={COLORS.accent} />}
-        ListFooterComponent={
-          exitedCount > 0 && sortMode !== 'attention' ? <ExitedToggle count={exitedCount} shown={showExited} onPress={toggleShowExited} /> : undefined
-        }
-        ListEmptyComponent={
-          status === ConnectionStatus.Ready ? <Text style={[pageStyles.body, { paddingTop: 24 }]}>{emptyMessage}</Text> : undefined
-        }
-      />
+      <View style={styles.listClip}>
+        <SectionList
+          style={styles.list}
+          sections={allSections}
+          stickySectionHeadersEnabled
+          keyboardShouldPersistTaps="handled"
+          keyExtractor={(tile) => tile.tileId}
+          contentContainerStyle={styles.listContent}
+          renderItem={renderItem}
+          renderSectionHeader={renderSectionHeader}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={COLORS.accent} />}
+          ListFooterComponent={
+            exitedCount > 0 && sortMode !== 'attention' ? <ExitedToggle count={exitedCount} shown={showExited} onPress={toggleShowExited} /> : undefined
+          }
+          ListEmptyComponent={
+            status === ConnectionStatus.Ready ? <Text style={[pageStyles.body, { paddingTop: 24 }]}>{emptyMessage}</Text> : undefined
+          }
+        />
+      </View>
     </>
   );
 

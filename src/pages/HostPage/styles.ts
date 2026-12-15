@@ -48,6 +48,7 @@ export default StyleSheet.create({
   controls: {
     paddingHorizontal: 16,
     paddingTop: 16,
+    paddingBottom: 12,
     gap: 8
   },
   toolbar: {
@@ -57,10 +58,19 @@ export default StyleSheet.create({
   toolbarSpaces: {
     flex: 1
   },
+  listClip: {
+    borderRadius: 20,
+    flex: 1,
+    marginHorizontal: 16,
+    minHeight: 0,
+    overflow: 'hidden'
+  },
+  list: {
+    flex: 1,
+    minHeight: 0
+  },
   listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    paddingTop: 4
+    paddingBottom: 16
   },
   nested: {
     marginHorizontal: 8
