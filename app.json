@@ -36,6 +36,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/withCmakeStagingDir",
       "expo-router",
       "expo-secure-store",
       [

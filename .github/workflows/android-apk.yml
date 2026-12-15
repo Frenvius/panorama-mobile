@@ -1,0 +1,93 @@
+name: Android APK
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: [self-hosted, Windows, panorama-android]
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: powershell
+    env:
+      BUILD_DIR: C:\pmb
+      SECRETS_DIR: C:\panorama-mobile\secrets
+      GRADLE_USER_HOME: C:\panorama-mobile\gradle-home
+      CMAKE_STAGING_DIR: C:\pmc
+      ANDROID_HOME: C:\Android\Sdk
+      ANDROID_SDK_ROOT: C:\Android\Sdk
+      JAVA_HOME: C:\Program Files\Java\jdk-17
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tool path
+        run: |
+          'C:\tools\bun', 'C:\Program Files\nodejs', "$env:ANDROID_HOME\platform-tools" | Add-Content $env:GITHUB_PATH
+
+      - name: Sync to short build dir
+        run: |
+          robocopy . $env:BUILD_DIR /MIR /XD node_modules android .git .expo /NFL /NDL /NJH /NJS /NP | Out-Null
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          Copy-Item "$env:SECRETS_DIR\google-services.json" "$env:BUILD_DIR\google-services.json" -Force
+          exit 0
+
+      - name: Install dependencies
+        working-directory: C:\pmb
+        run: |
+          bun install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Prebuild when native config changed
+        working-directory: C:\pmb
+        run: |
+          $inputs = @('app.json', 'package.json', 'bun.lock') + (Get-ChildItem plugins -File -Recurse | ForEach-Object FullName)
+          $hash = ($inputs | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash }) -join ''
+          $marker = 'android\.prebuild-hash'
+          if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $hash)) {
+            Write-Output 'Native config unchanged, reusing android/'
+            exit 0
+          }
+          bun x expo prebuild --platform android --clean --no-install
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Content $marker $hash
+
+      - name: Gradle assembleRelease
+        working-directory: C:\pmb\android
+        run: |
+          .\gradlew.bat assembleRelease --build-cache --parallel -PreactNativeArchitectures=arm64-v8a
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Name APK
+        id: apk
+        run: |
+          $version = (Get-Content app.json -Raw | ConvertFrom-Json).expo.version
+          $sha = '${{ github.sha }}'.Substring(0, 7)
+          $name = "panorama-mobile-$version-$sha.apk"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "$env:BUILD_DIR\android\app\build\outputs\apk\release\app-release.apk" "dist\$name" -Force
+          "name=$name" | Add-Content $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: dist/${{ steps.apk.outputs.name }}
+          retention-days: 14
+
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create '${{ github.ref_name }}' "dist\${{ steps.apk.outputs.name }}" --title '${{ github.ref_name }}' --generate-notes
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
