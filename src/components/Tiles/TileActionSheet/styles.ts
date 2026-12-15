@@ -70,6 +70,23 @@ export default StyleSheet.create({
   actionPressed: {
     backgroundColor: COLORS.window
   },
+  message: {
+    fontSize: 15,
+    lineHeight: 22,
+    paddingBottom: 8,
+    textAlign: 'center',
+    color: COLORS.text
+  },
+  dangerRow: {
+    borderColor: COLORS.delBg,
+    backgroundColor: COLORS.delBg
+  },
+  dangerPressed: {
+    opacity: 0.8
+  },
+  dangerLabel: {
+    color: COLORS.error
+  },
   actionLabel: {
     fontSize: 15,
     fontWeight: '500',
