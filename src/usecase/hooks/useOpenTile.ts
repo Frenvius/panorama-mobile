@@ -33,7 +33,7 @@ export const useOpenTile = (client: PanoramaClient | null) => {
     try {
       return await task();
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
       return null;
     } finally {
       setOpening(false);
