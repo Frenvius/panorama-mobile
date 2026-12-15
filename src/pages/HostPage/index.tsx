@@ -180,7 +180,9 @@ const HostPage = () => {
       {tiles.length > 0 && (
         <IconButton icon="check-circle" label="Mark all read" active={unreadCount > 0} onPress={markAllRead} />
       )}
-      {status === ConnectionStatus.Ready && <IconButton icon="plus" label="New terminal" onPress={openNewTile} />}
+      {status === ConnectionStatus.Ready && (
+        <IconButton icon="plus" label={caps.has('chat.open') ? 'New chat' : 'New terminal'} onPress={openNewTile} />
+      )}
     </View>
   );
 

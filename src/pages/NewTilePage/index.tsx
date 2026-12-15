@@ -11,6 +11,7 @@ import { COLORS } from '~/usecase/util/constants';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import FolderRow from '~/components/Tiles/FolderRow';
 import KindOption from '~/components/Tiles/KindOption';
+import { useCaps } from '~/usecase/hooks/useCaps';
 import { useOpenTile } from '~/usecase/hooks/useOpenTile';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useConversations } from '~/usecase/hooks/useConversations';
@@ -27,23 +28,39 @@ const KINDS = [
   { label: 'Codex', icon: 'code', agent: 'codex' }
 ] as const;
 
+const CHAT_KINDS = [
+  { label: 'Claude', icon: 'message-square', agent: 'claude' },
+  { label: 'Codex', icon: 'code', agent: 'codex' }
+] as const;
+
 const NewTilePage = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { host } = useLocalSearchParams<NewTileParams>();
   const { client, status } = useHostClient(host);
+  const caps = useCaps(host);
   const { tiles } = useTiles(client, status);
-  const { open, opening, error } = useOpenTile(client);
+  const { open, openChat, opening, error } = useOpenTile(client);
   const folders = React.useMemo(() => tileFolders(tiles), [tiles]);
+  const chatSupported = caps.has('chat.open');
+  const [chatMode, setChatMode] = React.useState(true);
   const [folder, setFolder] = React.useState('');
   const [query, setQuery] = React.useState('');
-  const [agent, setAgent] = React.useState<ConversationAgent | null>(null);
+  const [chatAgent, setChatAgent] = React.useState<ConversationAgent>('claude');
+  const [terminalAgent, setTerminalAgent] = React.useState<ConversationAgent | null>(null);
   const [conversationsOpen, setConversationsOpen] = React.useState(false);
+  const isChat = chatSupported && chatMode;
   const cwd = (folder || folders[0] || '').trim();
+  const agent = isChat ? chatAgent : terminalAgent;
   const canContinue = Boolean(agent && cwd);
-  const conversations = useConversations(client, agent && cwd ? { cwd, agent } : null);
+  const conversations = useConversations(client, cwd && agent ? { cwd, agent } : null);
   const visibleFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
-  const kindLabel = KINDS.find((kind) => kind.agent === agent)?.label ?? 'Shell';
+  const kindLabel = KINDS.find((kind) => kind.agent === terminalAgent)?.label ?? 'Shell';
+  const primaryLabel = cwd
+    ? isChat
+      ? `Open chat in ${folderLabel(cwd).name}`
+      : `Open ${kindLabel} in ${folderLabel(cwd).name}`
+    : 'Choose a folder';
 
   const typeFolder = (text: string) => {
     setFolder(text);
@@ -55,14 +72,20 @@ const NewTilePage = () => {
     setQuery('');
   };
 
-  const openTile = async (resume?: string) => {
-    const tile = await open(cwd, agent, resume);
+  const openTerminalTile = async (resume?: string) => {
+    const tile = await open(cwd, terminalAgent, resume);
     if (!tile) return;
-    router.replace({ pathname: '/terminal', params: { ...terminalParams(host, tile), agent: agent ?? tile.agent ?? '' } });
+    router.replace({ pathname: '/terminal', params: { ...terminalParams(host, tile), agent: terminalAgent ?? tile.agent ?? '' } });
+  };
+
+  const openChatTile = async (resume?: string) => {
+    const tile = await openChat(cwd, chatAgent, resume);
+    if (!tile) return;
+    router.replace({ pathname: '/terminal', params: terminalParams(host, tile) });
   };
 
   const submit = () => {
-    void openTile();
+    void (isChat ? openChatTile() : openTerminalTile());
   };
 
   const openConversations = () => {
@@ -73,21 +96,30 @@ const NewTilePage = () => {
   const closeConversations = () => setConversationsOpen(false);
 
   const pickConversation = (id: string) => {
-    void openTile(id);
+    void (isChat ? openChatTile(id) : openTerminalTile(id));
+  };
+
+  const showChatMode = () => setChatMode(true);
+
+  const showTerminalMode = () => setChatMode(false);
+
+  const selectKind = (agent: ConversationAgent | null) => {
+    if (isChat) setChatAgent(agent ?? 'claude');
+    else setTerminalAgent(agent);
   };
 
   return (
     <View style={pageStyles.screen}>
-      <Stack.Screen options={{ title: 'New terminal' }} />
+      <Stack.Screen options={{ title: isChat ? 'New chat' : 'New terminal' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.kinds} accessibilityRole="radiogroup">
-          {KINDS.map((kind) => (
+          {(isChat ? CHAT_KINDS : KINDS).map((kind) => (
             <KindOption
               key={kind.label}
               icon={kind.icon}
               label={kind.label}
               selected={agent === kind.agent}
-              onPress={() => setAgent(kind.agent)}
+              onPress={() => selectKind(kind.agent)}
             />
           ))}
         </View>
@@ -131,9 +163,7 @@ const NewTilePage = () => {
           {opening ? (
             <ActivityIndicator color={COLORS.window} />
           ) : (
-            <Text style={pageStyles.buttonLabel} numberOfLines={1}>
-              {cwd ? `Open ${kindLabel} in ${folderLabel(cwd).name}` : 'Choose a folder'}
-            </Text>
+            <Text style={pageStyles.buttonLabel} numberOfLines={1}>{primaryLabel}</Text>
           )}
         </Pressable>
         {canContinue && (
@@ -147,6 +177,11 @@ const NewTilePage = () => {
             <Text style={styles.secondaryLabel} numberOfLines={1}>
               Continue a conversation
             </Text>
+          </Pressable>
+        )}
+        {chatSupported && (
+          <Pressable hitSlop={8} onPress={isChat ? showTerminalMode : showChatMode} accessibilityRole="button" style={styles.toggle}>
+            <Text style={styles.toggleLabel}>{isChat ? 'Open a terminal instead' : 'Open a chat instead'}</Text>
           </Pressable>
         )}
       </View>

@@ -1,4 +1,17 @@
+import type { ConversationAgent } from '~/domain/interfaces/conversation.interface';
+
 export type AgentStatus = 'busy' | 'idle' | 'waiting';
+
+export type ChatOpenParams = {
+  cwd: string;
+  agent: ConversationAgent;
+  resume?: string;
+};
+
+export interface ChatOpenResult {
+  sessionId: string;
+  tileId: string;
+}
 
 export type ChatItem =
   | { id: string; kind: 'user'; text: string; parent?: string | null }
