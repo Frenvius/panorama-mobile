@@ -8,6 +8,8 @@ import { COLORS } from '~/usecase/util/constants';
 
 import styles from './styles';
 
+const thumbUri = (image: PickedImage): string => `data:${image.mime};base64,${image.base64}`;
+
 interface AttachmentStripProps {
   files: PickedFile[];
   images: PickedImage[];
@@ -19,7 +21,7 @@ const AttachmentStrip = ({ images, files, onRemoveImage, onRemoveFile }: Attachm
   <ScrollView horizontal style={styles.scroll} contentContainerStyle={styles.strip} keyboardShouldPersistTaps="handled">
     {images.map((image) => (
       <View key={image.uri} style={styles.item}>
-        <Image source={{ uri: image.uri }} style={styles.thumb} />
+        <Image source={{ uri: thumbUri(image) }} style={styles.thumb} />
         <Pressable
           hitSlop={8}
           style={styles.remove}
