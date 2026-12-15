@@ -114,6 +114,7 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
         onScrollEndDrag={trackPin}
         onMomentumScrollEnd={trackPin}
         ListHeaderComponent={renderFooter()}
+        scrollsChildToFocus={false}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         maintainVisibleContentPosition={KEEP_READING_POSITION}

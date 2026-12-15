@@ -69,6 +69,7 @@ const TerminalText = ({ screen }: TerminalTextProps) => {
       keyExtractor={rowKey}
       renderItem={renderRow}
       style={styles.terminal}
+      scrollsChildToFocus={false}
       contentContainerStyle={styles.list}
       keyboardShouldPersistTaps="handled"
     />

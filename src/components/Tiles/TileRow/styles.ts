@@ -45,13 +45,16 @@ export default StyleSheet.create({
   pressed: {
     opacity: 0.75
   },
+  ringSlot: {
+    height: 20,
+    flexShrink: 0,
+    justifyContent: 'center'
+  },
   ring: {
     width: 14,
     height: 14,
     borderRadius: 7,
-    borderWidth: 2.5,
-    marginTop: 2,
-    flexShrink: 0
+    borderWidth: 2.5
   },
   content: {
     flex: 1,
@@ -60,12 +63,14 @@ export default StyleSheet.create({
   },
   header: {
     gap: 8,
+    minHeight: 20,
     alignItems: 'center',
     flexDirection: 'row'
   },
   title: {
     flex: 1,
     fontSize: 14,
+    lineHeight: 20,
     fontWeight: '600',
     color: COLORS.strong,
     fontFamily: FONTS.uiSemibold

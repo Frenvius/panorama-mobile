@@ -83,7 +83,9 @@ const TileRow = ({ tile, unread, onOpen, onLongPress, contextLabel, cardPosition
       {isCanvas ? (
         <Feather name={tileIcon(tile) as any} size={13} color={COLORS.dim} style={styles.canvasIcon} />
       ) : (
-        <View style={[styles.ring, { borderColor: tileDotColor(tile) }]} />
+        <View style={styles.ringSlot}>
+          <View style={[styles.ring, { borderColor: tileDotColor(tile) }]} />
+        </View>
       )}
       <View style={styles.content}>
         <View style={styles.header}>
