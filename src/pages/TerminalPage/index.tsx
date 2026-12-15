@@ -47,6 +47,7 @@ const TerminalPage = () => {
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardInset();
   const { host, tile, title, agent, kind = 'terminal' } = useLocalSearchParams<TerminalParams>();
+  const draftKey = `${host}:${tile}`;
   const { client, status } = useHostClient(host);
   const { tiles } = useTiles(client, status);
   const currentTile = tiles.find((item) => item.tileId === tile);
@@ -67,7 +68,7 @@ const TerminalPage = () => {
   const modifierRef = React.useRef(modifiers);
   useMarkTileRead(host, tile, tiles);
   const isClaude = !isChatTile && (agent || currentTile?.agent) === 'claude';
-  const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, upload } = useAttachments(client, tile);
+  const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, upload } = useAttachments(client, tile, draftKey);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
   const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
   const conversations = useConversations(isClaude ? client : null, isClaude ? { tileId: tile } : null);
@@ -258,6 +259,7 @@ const TerminalPage = () => {
       {(interactive || isChatTile) && (
         <Composer
           inputRef={inputRef}
+          draftKey={draftKey}
           onModifiedInput={sendModifiedInput}
           onSubmit={submit}
           onStop={isChatTile ? (chat.busy && hasCap('agent.stop') ? agentStop : undefined) : (chat.busy ? interrupt : undefined)}

@@ -7,6 +7,8 @@ import { File as FSFile, FileMode } from 'expo-file-system';
 import { pickFile } from '~/adapter/media/file.picker';
 import { pickImages } from '~/adapter/media/image.picker';
 import { toBase64 } from '~/adapter/codec/byte.codec';
+import { getDraft, patchDraft } from '~/usecase/store/drafts';
+import { keepAttachment, dropAttachment, readImageBase64, attachmentExists } from '~/adapter/storage/drafts.storage';
 
 const MAX_IMAGES = 4;
 const MAX_FILES = 4;
@@ -40,15 +42,29 @@ const uploadFileChunked = async (client: PanoramaClient, tileId: string, file: P
   }
 };
 
-export const useAttachments = (client: PanoramaClient | null, tileId: string) => {
-  const [images, setImages] = React.useState<PickedImage[]>([]);
-  const [files, setFiles] = React.useState<PickedFile[]>([]);
+const restoreImages = (draftKey: string): PickedImage[] =>
+  getDraft(draftKey).images.flatMap((image) => {
+    try {
+      return attachmentExists(image.uri) ? [{ ...image, base64: readImageBase64(image.uri) }] : [];
+    } catch (error) {
+      console.warn('Could not restore draft image', error);
+      return [];
+    }
+  });
+
+const restoreFiles = (draftKey: string): PickedFile[] =>
+  getDraft(draftKey).files.filter((file) => attachmentExists(file.uri));
+
+export const useAttachments = (client: PanoramaClient | null, tileId: string, draftKey: string) => {
+  const [images, setImages] = React.useState<PickedImage[]>(() => restoreImages(draftKey));
+  const [files, setFiles] = React.useState<PickedFile[]>(() => restoreFiles(draftKey));
   const [error, setError] = React.useState<string | null>(null);
 
   const addImage = React.useCallback(async (source: ImageSource) => {
     try {
       const picked = await pickImages(source, MAX_IMAGES);
-      if (picked.length > 0) setImages((current) => [...current, ...picked].slice(-MAX_IMAGES));
+      const kept = picked.map((image) => ({ ...image, uri: keepAttachment(image.uri) }));
+      if (kept.length > 0) setImages((current) => [...current, ...kept].slice(-MAX_IMAGES));
       setError(null);
     } catch (e) {
       setError(String(e));
@@ -58,21 +74,32 @@ export const useAttachments = (client: PanoramaClient | null, tileId: string) =>
   const addFile = React.useCallback(async () => {
     try {
       const file = await pickFile();
-      if (file) setFiles((current) => [...current, file].slice(-MAX_FILES));
+      if (file) setFiles((current) => [...current, { ...file, uri: keepAttachment(file.uri) }].slice(-MAX_FILES));
       setError(null);
     } catch (e) {
       setError(String(e));
     }
   }, []);
 
-  const removeImage = React.useCallback((uri: string) => setImages((current) => current.filter((i) => i.uri !== uri)), []);
+  React.useEffect(() => {
+    patchDraft(draftKey, { files, images: images.map(({ uri, mime }) => ({ uri, mime })) });
+  }, [draftKey, images, files]);
 
-  const removeFile = React.useCallback((uri: string) => setFiles((current) => current.filter((f) => f.uri !== uri)), []);
+  const removeImage = React.useCallback((uri: string) => {
+    dropAttachment(uri);
+    setImages((current) => current.filter((i) => i.uri !== uri));
+  }, []);
+
+  const removeFile = React.useCallback((uri: string) => {
+    dropAttachment(uri);
+    setFiles((current) => current.filter((f) => f.uri !== uri));
+  }, []);
 
   const clear = React.useCallback(() => {
+    [...images, ...files].forEach((attachment) => dropAttachment(attachment.uri));
     setImages([]);
     setFiles([]);
-  }, []);
+  }, [images, files]);
 
   const upload = React.useCallback(async (): Promise<{ images: string[]; files: string[] }> => {
     if (!client) throw new Error('Not connected');

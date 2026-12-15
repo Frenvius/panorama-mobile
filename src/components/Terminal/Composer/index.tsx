@@ -7,6 +7,7 @@ import { View, Animated, TextInput, LayoutAnimation } from 'react-native';
 import ScalePress from '~/components/commons/ScalePress';
 import AttachSheet from '~/components/Terminal/AttachSheet';
 import AttachmentStrip from '~/components/Terminal/AttachmentStrip';
+import { useDraft } from '~/usecase/hooks/useDraft';
 import { COLORS } from '~/usecase/util/constants';
 
 import styles from './styles';
@@ -24,6 +25,7 @@ export interface ComposerAttachments {
 
 interface ComposerProps {
   placeholder: string;
+  draftKey?: string;
   onStop?: () => void;
   inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
   onModifiedInput?: (text: string) => boolean;
@@ -41,8 +43,8 @@ const useTween = (target: number) => {
   return value;
 };
 
-const Composer = ({ placeholder, attachments, onStop, onSubmit, inputRef, onModifiedInput }: ComposerProps) => {
-  const [text, setText] = React.useState('');
+const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputRef, onModifiedInput }: ComposerProps) => {
+  const [text, setText] = useDraft(draftKey);
   const [sending, setSending] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
 
