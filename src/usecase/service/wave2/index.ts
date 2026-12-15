@@ -1,4 +1,5 @@
 import type { PanoramaClient } from '~/adapter/transport/panorama.client';
+import type { ChatOpenParams, ChatOpenResult } from '~/domain/interfaces/chat.interface';
 import type { GitCommit, GitPaths, GitPush, GitStatus } from '~/domain/interfaces/git.interface';
 import type { FileImage, FileSearch } from '~/domain/interfaces/file.interface';
 import type { PushPrefs } from '~/domain/interfaces/push.interface';
@@ -24,5 +25,7 @@ export const wave2Service = {
   setPushPrefs: (client: PanoramaClient, prefs: Partial<Pick<PushPrefs, 'onlyWhenAway' | 'sound'>>) =>
     client.request<PushPrefs>('push.setPrefs', { ...prefs }),
   mute: (client: PanoramaClient, tileId: string, muted: boolean) =>
-    client.request<PushPrefs>('push.mute', { tileId, muted })
+    client.request<PushPrefs>('push.mute', { tileId, muted }),
+  openChat: (client: PanoramaClient, params: ChatOpenParams) =>
+    client.request<ChatOpenResult>('chat.open', params)
 };

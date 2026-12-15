@@ -81,5 +81,13 @@ export default StyleSheet.create({
   },
   disabled: {
     opacity: 0.5
+  },
+  toggle: {
+    paddingVertical: 8,
+    alignItems: 'center'
+  },
+  toggleLabel: {
+    fontSize: 13,
+    color: COLORS.dim
   }
 });
