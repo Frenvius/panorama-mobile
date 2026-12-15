@@ -1,7 +1,7 @@
 import type { PushTarget } from '~/domain/interfaces/push.interface';
 
 import React from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, usePathname, useGlobalSearchParams } from 'expo-router';
 
 import { useHosts } from '~/usecase/context/HostsContext';
 import { hostIdFromKey } from '~/usecase/util/pairingUtils';
@@ -11,8 +11,10 @@ import { onPushOpen, lastPushOpen, clearPushOpen } from '~/adapter/push/push.not
 
 export const usePushRouting = () => {
   const router = useRouter();
+  const pathname = usePathname();
   const { hosts } = useHosts();
   const handled = React.useRef(new Set<string>());
+  const current = useGlobalSearchParams<{ host?: string; tile?: string }>();
   const [target, setTarget] = React.useState<PushTarget | null>(() => toPushTarget(lastPushOpen()));
 
   React.useEffect(
@@ -30,9 +32,12 @@ export const usePushRouting = () => {
     if (!hosts.some((host) => host.id === hostId)) return;
     handled.current.add(target.id);
     clearPushOpen();
+    if (pathname === '/terminal' && current.host === hostId && current.tile === target.tileId) return;
+    if (router.canDismiss()) router.dismissAll();
+    router.push({ pathname: '/host/[id]', params: { id: hostId } });
     router.push({
       pathname: '/terminal',
       params: { host: hostId, tile: target.tileId, title: target.title, agent: target.agent }
     });
-  }, [target, hosts, router]);
+  }, [target, hosts, router, pathname, current.host, current.tile]);
 };
