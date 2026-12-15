@@ -37,7 +37,7 @@ const TabBar = ({ state, descriptors, navigation, navigateToTab }: TabBarProps) 
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.container, { paddingBottom: insets.bottom + 8 }]}>
+    <View style={[styles.container, { paddingBottom: insets.bottom + 6 }]}>
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
         const focused = state.index === index;

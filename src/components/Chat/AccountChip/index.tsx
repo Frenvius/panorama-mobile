@@ -18,17 +18,15 @@ const SWATCH_COLORS = ['#d97757', '#3a7fdd', '#3fb950', '#d29922', '#b080d4', '#
 const swatchColor = (id: string): string => SWATCH_COLORS[id.charCodeAt(0) % SWATCH_COLORS.length];
 
 const AccountChip = ({ account, onPress }: AccountChipProps) => {
-  if (!account) return null;
-
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Account: ${account.label}`}
+      accessibilityLabel={`Account: ${account?.label ?? 'switch'}`}
       style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
     >
-      <View style={[styles.swatch, { backgroundColor: swatchColor(account.id) }]} />
-      <Text style={styles.chipLabel} numberOfLines={1}>{account.label}</Text>
+      {account && <View style={[styles.swatch, { backgroundColor: swatchColor(account.id) }]} />}
+      <Text style={styles.chipLabel} numberOfLines={1}>{account?.label ?? 'Account'}</Text>
     </Pressable>
   );
 };

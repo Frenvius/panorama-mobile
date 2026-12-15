@@ -250,7 +250,7 @@ const UsageSheet = ({ visible, context, windows, error, loading, agent, hostId, 
               </View>
             )}
 
-            {hasCap && accounts.length > 0 && (
+            {hasCap && (
               <>
                 <Text style={styles.sectionLabel}>Account</Text>
                 {isAgy && <Text style={styles.agentNote}>Switches Antigravity on the whole PC; open agy tiles restart.</Text>}

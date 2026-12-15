@@ -30,9 +30,12 @@ export default StyleSheet.create({
     gap: 10
   },
   agentSwatch: {
+    alignItems: 'center',
+    backgroundColor: COLORS.line,
     borderRadius: 8,
     flexShrink: 0,
     height: 28,
+    justifyContent: 'center',
     width: 28
   },
   cardMeta: {

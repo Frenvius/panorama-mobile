@@ -104,12 +104,6 @@ export default StyleSheet.create({
     flexShrink: 1,
     minWidth: 0
   },
-  agentSwatch: {
-    borderRadius: 5,
-    flexShrink: 0,
-    height: 16,
-    width: 16
-  },
   agentLabel: {
     color: COLORS.strong,
     fontFamily: FONTS.uiMedium,

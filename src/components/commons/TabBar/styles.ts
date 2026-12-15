@@ -9,14 +9,14 @@ export default StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingHorizontal: 8,
-    paddingTop: 8
+    paddingTop: 6
   },
   tab: {
     alignItems: 'center',
-    borderRadius: 24,
-    height: 48,
+    borderRadius: 20,
+    height: 40,
     justifyContent: 'center',
-    width: 88
+    width: 72
   },
   tabActive: {
     backgroundColor: COLORS.line

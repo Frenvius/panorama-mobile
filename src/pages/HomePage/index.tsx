@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Rect, Path } from 'react-native-svg';
 
+import AgentLogo from '~/components/commons/AgentLogo';
 import CircleButton from '~/components/commons/CircleButton';
 import SheetSurface from '~/components/commons/SheetSurface';
 import HostSwitcher from '~/components/Hosts/HostSwitcher';
@@ -12,6 +13,7 @@ import Composer from '~/components/Terminal/Composer';
 import { COLORS, CHAT_AGENTS, agentLabel } from '~/usecase/util/constants';
 import { useHosts } from '~/usecase/context/HostsContext';
 import { useCaps } from '~/usecase/hooks/useCaps';
+import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import { useOpenTile } from '~/usecase/hooks/useOpenTile';
 import { useActiveHost } from '~/usecase/hooks/useActiveHost';
@@ -24,11 +26,6 @@ import { ConnectionStatus } from '~/domain/enums/connection.enum';
 import { terminalParams, tileFolders } from '~/usecase/converter/tile.converter';
 
 import styles from './styles';
-
-const AGENT_COLORS: Record<string, string> = {
-  claude: '#d97757',
-  codex: COLORS.strong
-};
 
 const PanoramaMark = () => (
   <Svg width={56} height={56} viewBox="0 0 56 56">
@@ -88,7 +85,7 @@ const HomeComposer = ({ hostId }: HomeComposerProps) => {
     <View style={styles.composer}>
       <View style={styles.chipRow}>
         <Pressable onPress={cycleAgent} style={[styles.chip, styles.agentChip]} accessibilityRole="button" accessibilityLabel={`Agent, ${agentLabel(agentKey)}`}>
-          <View style={[styles.agentSwatch, { backgroundColor: AGENT_COLORS[agentKey] ?? COLORS.faint }]} />
+          <AgentLogo agent={agentKey} />
           <Text style={styles.agentLabel}>{agentLabel(agentKey)}</Text>
           <Feather name="chevron-down" size={12} color={COLORS.dim} />
         </Pressable>
@@ -100,7 +97,7 @@ const HomeComposer = ({ hostId }: HomeComposerProps) => {
       {(error ?? attachments.error) && <Text style={styles.error}>{error ?? attachments.error}</Text>}
       <Composer
         draftKey={draftKey}
-        placeholder={`Ask ${agentLabel(agentKey)} in ${baseName(currentFolder)}`}
+        placeholder={`Ask ${agentLabel(agentKey)}`}
         onSubmit={send}
         attachments={{
           files: attachments.files,
@@ -120,6 +117,7 @@ const HomeComposer = ({ hostId }: HomeComposerProps) => {
 const HomePage = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
   const { hosts } = useHosts();
   const { host, hostId } = useActiveHost();
   const { byHost, hasUnread } = useAllTiles();
@@ -165,7 +163,7 @@ const HomePage = () => {
   }
 
   return (
-    <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: keyboardInset }]}>
       <View style={styles.topBar}>
         <CircleButton icon="menu" label="Open menu" size={48} onPress={openSettings} />
         <Pressable style={styles.hostChip} onPress={openHostSheet} accessibilityRole="button" accessibilityLabel={`Switch host, ${hostName} ${connected ? 'connected' : 'offline'}`}>
@@ -196,7 +194,7 @@ const HomePage = () => {
       </SheetSurface>
 
       <HostSwitcher visible={hostSheetOpen} onClose={closeHostSheet} />
-    </KeyboardAvoidingView>
+    </View>
   );
 };
 

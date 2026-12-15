@@ -2,7 +2,7 @@ import type { TileKind } from '~/domain/interfaces/tile.interface';
 import type { TermView } from '~/domain/interfaces/frame.interface';
 
 import React from 'react';
-import { View, Text, TextInput, Keyboard, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, Keyboard, Alert, ScrollView } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import AppHeader from '~/components/commons/AppHeader';
 import Chip from '~/components/commons/Chip';
 import KeyBar from '~/components/Terminal/KeyBar';
 import { useCaps } from '~/usecase/hooks/useCaps';
+import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
 import { fetchChatImage } from '~/usecase/service/chatImage';
 import { ChatImageProvider } from '~/usecase/context/ChatImageContext';
 import AccountChip from '~/components/Chat/AccountChip';
@@ -50,6 +51,7 @@ const baseName = (path: string | null | undefined): string | null =>
 const TerminalPage = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
   const [composerVersion, setComposerVersion] = React.useState(0);
   const { host, tile, title, agent, kind = 'terminal', prompt: initialPrompt } = useLocalSearchParams<TerminalParams>();
   const draftKey = `${host}:${tile}`;
@@ -248,7 +250,7 @@ const TerminalPage = () => {
   );
 
   return (
-    <KeyboardAvoidingView style={[pageStyles.screen, { paddingBottom: insets.bottom }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={[pageStyles.screen, { paddingBottom: Math.max(insets.bottom, keyboardInset) }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <AppHeader title={title || 'Terminal'} subtitle={headerSubtitle ?? undefined} right={renderHeaderRight()} />
       <ScrollView
@@ -257,7 +259,7 @@ const TerminalPage = () => {
         contentContainerStyle={styles.chipStrip}
         style={styles.chipStripScroll}
       >
-        {isChatTile && tileAccount && (
+        {tileAgent && (
           <AccountChip agent={tileAgent ?? ''} account={tileAccount} onPress={openUsage} />
         )}
         {!isChatTile && chatAvailable && (
@@ -367,7 +369,7 @@ const TerminalPage = () => {
           }
         />
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 };
 

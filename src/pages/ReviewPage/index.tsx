@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import AgentLogo from '~/components/commons/AgentLogo';
 import AppHeader from '~/components/commons/AppHeader';
 import SectionLabel from '~/components/commons/SectionLabel';
 import { COLORS, FONTS, agentLabel } from '~/usecase/util/constants';
@@ -17,11 +18,6 @@ import { terminalParams, tileLabel } from '~/usecase/converter/tile.converter';
 import { isChatAgent } from '~/usecase/util/constants';
 
 import styles from './styles';
-
-const AGENT_COLORS: Record<string, string> = {
-  claude: '#d97757',
-  codex: COLORS.strong
-};
 
 interface PermissionInlineProps {
   hostId: string;
@@ -86,13 +82,14 @@ interface WaitingCardProps {
 }
 
 const WaitingCard = ({ hostId, tile, hostName, onOpen }: WaitingCardProps) => {
-  const agentColor = AGENT_COLORS[tile.agent ?? ''] ?? COLORS.faint;
   const chatCapable = isChatAgent(tile.agent);
 
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <View style={[styles.agentSwatch, { backgroundColor: agentColor }]} />
+        <View style={styles.agentSwatch}>
+          <AgentLogo agent={tile.agent} />
+        </View>
         <View style={styles.cardMeta}>
           <Text style={styles.cardTitle}>
             {agentLabel(tile.agent)}
@@ -119,13 +116,14 @@ interface DoneCardProps {
 }
 
 const DoneCard = ({ tile, hostName, onOpen }: DoneCardProps) => {
-  const agentColor = AGENT_COLORS[tile.agent ?? ''] ?? COLORS.faint;
   const snippet = tile.snippet && 'text' in tile.snippet ? tile.snippet.text : null;
 
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <View style={[styles.agentSwatch, { backgroundColor: agentColor }]} />
+        <View style={styles.agentSwatch}>
+          <AgentLogo agent={tile.agent} />
+        </View>
         <View style={styles.cardMeta}>
           <Text style={styles.cardTitle}>
             {agentLabel(tile.agent)}
