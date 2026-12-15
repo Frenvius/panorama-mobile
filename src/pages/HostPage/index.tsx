@@ -1,14 +1,18 @@
 import type { TileSection } from '~/usecase/converter/tile.converter';
 import type { RemoteTile } from '~/domain/interfaces/tile.interface';
+import type { PushPrefs } from '~/domain/interfaces/push.interface';
 
 import React from 'react';
 import { Alert } from 'react-native';
-import type { PushPrefs } from '~/domain/interfaces/push.interface';
-import { View, Text, SectionList, RefreshControl } from 'react-native';
+import { View, Text, SectionList, RefreshControl, Pressable } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import pageStyles from '~/styles/page.styles';
+import AppHeader from '~/components/commons/AppHeader';
+import CircleButton from '~/components/commons/CircleButton';
+import SheetSurface from '~/components/commons/SheetSurface';
+import HostSwitcher from '~/components/Hosts/HostSwitcher';
 import TileRow from '~/components/Tiles/TileRow';
 import SpacePicker from '~/components/Tiles/SpacePicker';
 import IconButton from '~/components/commons/IconButton';
@@ -29,6 +33,7 @@ import { useTileView } from '~/usecase/hooks/useTileView';
 import { useTileState } from '~/usecase/hooks/useTileState';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useHosts } from '~/usecase/context/HostsContext';
+import { useActiveHost } from '~/usecase/hooks/useActiveHost';
 import { ConnectionStatus } from '~/domain/enums/connection.enum';
 import {
   listTileSpaces,
@@ -37,6 +42,7 @@ import {
   tileContextLabel
 } from '~/usecase/converter/tile.converter';
 
+import pageStyles from '~/styles/page.styles';
 import styles from './styles';
 
 const STATUS_BANNER: Partial<Record<ConnectionStatus, string>> = {
@@ -47,7 +53,9 @@ const STATUS_BANNER: Partial<Record<ConnectionStatus, string>> = {
 
 const HostPage = () => {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: paramId } = useLocalSearchParams<{ id: string }>();
+  const { hostId: activeHostId } = useActiveHost();
+  const id = paramId || activeHostId || '';
   const { hosts } = useHosts();
   const { client, status } = useHostClient(id);
   const caps = useCaps(id);
@@ -60,6 +68,7 @@ const HostPage = () => {
   const [menuTile, setMenuTile] = React.useState<RemoteTile | null>(null);
   const [workersExpanded, setWorkersExpanded] = React.useState(false);
   const [showFinishedWorkers, setShowFinishedWorkers] = React.useState(false);
+  const [hostSheetOpen, setHostSheetOpen] = React.useState(false);
   const { pinnedIds, unreadCount, isUnread, togglePin, markRead, markUnread, markAllRead } = useTileState(id, tiles);
   const {
     spaceKey,
@@ -73,8 +82,14 @@ const HostPage = () => {
     setGroupsCollapsed
   } = useTileView(id);
 
+  const isTilesTab = !paramId;
+  const connected = status === ConnectionStatus.Ready;
+  const hostName = (host?.displayName || host?.name) ?? '';
+
   const spaces = React.useMemo(() => listTileSpaces(tiles), [tiles]);
   const activeSpace = spaces.some((s) => s.key === spaceKey) ? spaceKey : null;
+
+  const waitingCount = React.useMemo(() => tiles.filter((t) => t.status === 'waiting').length, [tiles]);
 
   const { sections, workerSections, runningWorkerCount, exitedCount, hasWorkers } = React.useMemo(
     () => splitTileSections(tiles, { query, showExited, spaceKey: activeSpace, pinnedIds, showFinishedWorkers, sortMode }),
@@ -124,6 +139,8 @@ const HostPage = () => {
   };
 
   const openNewTile = () => router.push({ pathname: '/new-tile', params: { host: id } });
+  const openHostSheet = () => setHostSheetOpen(true);
+  const closeHostSheet = () => setHostSheetOpen(false);
 
   const canLoadPushPrefs = status === ConnectionStatus.Ready && caps.has('push.prefs');
 
@@ -133,7 +150,7 @@ const HostPage = () => {
     if (menuTile && client && canLoadPushPrefs) {
       void wave2Service.pushPrefs(client).then((prefs) => {
         if (active) setPushPrefs(prefs);
-      }).catch((error) => { if (active) Alert.alert('Notifications', String(error)); });
+      }).catch((e: unknown) => { if (active) Alert.alert('Notifications', String(e)); });
     }
     return () => { active = false; };
   }, [menuTile, client, canLoadPushPrefs]);
@@ -144,8 +161,8 @@ const HostPage = () => {
     try {
       await action();
       if (reload) refresh();
-    } catch (error) {
-      Alert.alert('Tile action failed', String(error));
+    } catch (e: unknown) {
+      Alert.alert('Tile action failed', String(e));
     }
   };
 
@@ -171,7 +188,6 @@ const HostPage = () => {
   };
 
   const toggleWorkersExpanded = () => setWorkersExpanded((v) => !v);
-
   const toggleShowFinished = () => setShowFinishedWorkers((v) => !v);
 
   const renderHeaderRight = () => (
@@ -216,39 +232,54 @@ const HostPage = () => {
     return <SectionHeader title={section.title} />;
   };
 
-  const renderItem = ({ item, section }: { item: RemoteTile; section: TileSection }) => (
-    <View style={sortMode === 'projects' && section.groupKind ? styles.nested : undefined}>
-      <TileRow
-        tile={item}
-        unread={isUnread(item)}
-        onOpen={openTile}
-        onLongPress={openTileMenu}
-        contextLabel={sortMode !== 'projects' || section.key === 'pinned' ? tileContextLabel(item, multiSpace) : null}
-      />
-    </View>
-  );
-
-  return (
-    <View style={[pageStyles.screen, { paddingBottom: insets.bottom }]}>
-      <Stack.Screen options={{ title: host?.displayName || host?.name || 'Computer', headerRight: renderHeaderRight }} />
-      {banner && <Text style={pageStyles.banner}>{banner}</Text>}
-      {error && <Text style={pageStyles.error}>{error}</Text>}
-      <SortModeTabs value={sortMode} onChange={selectSortMode} />
-      <View style={styles.toolbar}>
-        <View style={styles.toolbarSpaces}>
-          <SpacePicker spaces={spaces} value={activeSpace} onChange={selectSpace} />
-        </View>
-        {groupKeys.length > 1 && <CollapseAllButton allCollapsed={allCollapsed} onPress={toggleAllGroups} />}
+  const renderItem = ({ item, index, section }: { item: RemoteTile; index: number; section: TileSection }) => {
+    const isFirst = index === 0;
+    const isLast = index === section.data.length - 1;
+    const cardPosition = isFirst && isLast ? 'alone' : isFirst ? 'first' : isLast ? 'last' : 'middle';
+    return (
+      <View style={sortMode === 'projects' && section.groupKind ? styles.nested : undefined}>
+        <TileRow
+          tile={item}
+          unread={isUnread(item)}
+          onOpen={openTile}
+          onLongPress={openTileMenu}
+          cardPosition={cardPosition}
+          contextLabel={sortMode !== 'projects' || section.key === 'pinned' ? tileContextLabel(item, multiSpace) : null}
+        />
       </View>
-      {tiles.length > 0 && (
-        <TileSearch query={query} onQueryChange={setQuery} />
-      )}
+    );
+  };
+
+  const bannerDotColor = status === ConnectionStatus.Offline ? COLORS.error : COLORS.warn;
+
+  const sheetContent = (
+    <>
+      <View style={styles.controls}>
+        {banner && (
+          <View style={styles.bannerCard}>
+            <View style={[styles.bannerDot, { backgroundColor: bannerDotColor }]} />
+            <Text style={styles.bannerText}>{banner}</Text>
+          </View>
+        )}
+        {error && <Text style={[pageStyles.error, { paddingHorizontal: 0 }]}>{error}</Text>}
+        <SortModeTabs value={sortMode} onChange={selectSortMode} attentionCount={waitingCount || undefined} />
+        {(spaces.length > 1 || groupKeys.length > 1) && (
+          <View style={styles.toolbar}>
+            <View style={styles.toolbarSpaces}>
+              <SpacePicker spaces={spaces} value={activeSpace} onChange={selectSpace} />
+            </View>
+            {groupKeys.length > 1 && <CollapseAllButton allCollapsed={allCollapsed} onPress={toggleAllGroups} />}
+          </View>
+        )}
+        {tiles.length > 0 && <TileSearch query={query} onQueryChange={setQuery} />}
+      </View>
       <SectionList
+        style={{ flex: 1, minHeight: 0 }}
         sections={allSections}
         stickySectionHeadersEnabled
         keyboardShouldPersistTaps="handled"
         keyExtractor={(tile) => tile.tileId}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={styles.listContent}
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={COLORS.accent} />}
@@ -256,9 +287,39 @@ const HostPage = () => {
           exitedCount > 0 && sortMode !== 'attention' ? <ExitedToggle count={exitedCount} shown={showExited} onPress={toggleShowExited} /> : undefined
         }
         ListEmptyComponent={
-          status === ConnectionStatus.Ready ? <Text style={pageStyles.body}>{emptyMessage}</Text> : undefined
+          status === ConnectionStatus.Ready ? <Text style={[pageStyles.body, { paddingTop: 24 }]}>{emptyMessage}</Text> : undefined
         }
       />
+    </>
+  );
+
+  return (
+    <View style={[styles.screen, { paddingTop: isTilesTab ? insets.top : 0, paddingBottom: isTilesTab ? 0 : insets.bottom }]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {isTilesTab ? (
+        <>
+          <View style={styles.top}>
+            <View style={styles.titleGroup}>
+              <Text style={styles.bigTitle}>Tiles</Text>
+              <Pressable onPress={openHostSheet} accessibilityRole="button" style={styles.hostChipRow}>
+                <View style={[styles.hostDot, { backgroundColor: connected ? COLORS.ok : COLORS.faint }]} />
+                <Text style={styles.hostChipText}>{hostName}</Text>
+                <Feather name="chevron-down" size={12} color={COLORS.dim} />
+              </Pressable>
+            </View>
+            <CircleButton icon="check-circle" label="Mark all read" onPress={markAllRead} />
+            <CircleButton icon="plus" label="New tile" variant="white" onPress={openNewTile} />
+          </View>
+          <HostSwitcher visible={hostSheetOpen} onClose={closeHostSheet} />
+        </>
+      ) : (
+        <AppHeader title={hostName || 'Computer'} right={renderHeaderRight()} hideBack={false} />
+      )}
+
+      <SheetSurface>
+        {sheetContent}
+      </SheetSurface>
+
       <TileActionSheet
         tile={menuTile}
         pinned={menuTile ? pinnedIds.has(menuTile.tileId) : false}

@@ -15,7 +15,7 @@ interface WorkersToggleProps {
 }
 
 const WorkersToggle = ({ expanded, runningCount, showFinished, onToggleExpand, onToggleShowFinished }: WorkersToggleProps) => {
-  const countLabel = runningCount === 1 ? '1 running' : `${runningCount} running`;
+  const countLabel = `${runningCount} running`;
   const toggleFinishedLabel = showFinished ? 'Hide finished' : 'Show finished';
 
   return (

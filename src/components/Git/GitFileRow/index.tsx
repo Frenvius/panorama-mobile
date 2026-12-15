@@ -9,16 +9,19 @@ import styles from './styles';
 
 interface GitFileRowProps {
   file: GitFile;
+  action?: React.ReactNode;
+  last?: boolean;
   onOpen: (file: GitFile) => void;
 }
 
-const GitFileRow = ({ file, onOpen }: GitFileRowProps) => {
+const GitFileRow = ({ file, action, last = false, onOpen }: GitFileRowProps) => {
   const { name, dir } = splitPath(file.path);
+  const handleOpen = () => onOpen(file);
 
   return (
-    <Pressable onPress={() => onOpen(file)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <View style={[styles.row, last && styles.rowLast]}>
       <Text style={[styles.status, { color: statusColor(file.status) }]}>{file.status}</Text>
-      <View style={styles.text}>
+      <Pressable accessibilityRole="button" onPress={handleOpen} style={styles.body}>
         <Text style={styles.name} numberOfLines={1}>
           {name}
         </Text>
@@ -27,8 +30,9 @@ const GitFileRow = ({ file, onOpen }: GitFileRowProps) => {
             {dir}
           </Text>
         )}
-      </View>
-    </Pressable>
+      </Pressable>
+      {action ?? null}
+    </View>
   );
 };
 

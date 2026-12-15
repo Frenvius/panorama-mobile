@@ -3,101 +3,55 @@ import { StyleSheet } from 'react-native';
 import { COLORS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end'
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)'
-  },
-  fill: {
-    flex: 1
-  },
-  sheet: {
-    paddingTop: 16,
-    paddingHorizontal: 16,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: COLORS.raised
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    alignSelf: 'center',
-    marginBottom: 16,
-    backgroundColor: COLORS.faint
-  },
-  header: {
-    marginBottom: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between'
-  },
-  closeButton: {
-    width: 32,
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  closeSpacer: {
-    width: 32
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.strong
-  },
   tiles: {
-    gap: 8,
-    flexDirection: 'row'
+    flexDirection: 'row',
+    gap: 8
   },
   tileSlot: {
     flex: 1
   },
   tile: {
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingVertical: 24,
     alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.surface
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 8,
+    justifyContent: 'center',
+    paddingVertical: 24
   },
   tileLabel: {
+    color: COLORS.text,
     fontSize: 13,
-    fontWeight: '500',
-    color: COLORS.text
+    fontWeight: '500'
   },
   modelRow: {
-    gap: 16,
-    padding: 16,
-    marginTop: 16,
-    borderRadius: 16,
     alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
     flexDirection: 'row',
-    backgroundColor: COLORS.surface
+    gap: 16,
+    marginTop: 8,
+    padding: 16
   },
   modelIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
     alignItems: 'center',
+    backgroundColor: COLORS.raised,
+    borderRadius: 20,
+    height: 40,
     justifyContent: 'center',
-    backgroundColor: COLORS.raised
+    width: 40
   },
   modelText: {
     gap: 2
   },
   modelName: {
+    color: COLORS.strong,
     fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.strong
+    fontWeight: '600'
   },
   modelEffort: {
-    fontSize: 13,
-    color: COLORS.dim
+    color: COLORS.dim,
+    fontSize: 13
   }
 });

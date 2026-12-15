@@ -1,19 +1,31 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
-  headerRight: { flexDirection: 'row', gap: 8 },
-  toggle: { flexDirection: 'row', gap: 16, paddingHorizontal: 16, paddingVertical: 8 },
-  option: { color: COLORS.dim },
-  active: { color: COLORS.accent },
-  preview: { paddingHorizontal: 16 },
-  content: {
-    paddingBottom: 8
+  controls: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 4
+  },
+  segmentedWrap: {
+    flex: 1
   },
   note: {
-    fontSize: 13,
-    padding: 16,
-    color: COLORS.dim
+    color: COLORS.dim,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    paddingBottom: 8,
+    paddingHorizontal: 20
+  },
+  preview: {
+    paddingBottom: 24,
+    paddingHorizontal: 16
+  },
+  content: {
+    paddingBottom: 8
   }
 });

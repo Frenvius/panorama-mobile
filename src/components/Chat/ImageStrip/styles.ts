@@ -4,6 +4,8 @@ export const THUMB_SIZE = 64;
 
 export default StyleSheet.create({
   raised: {
+    flexGrow: 0,
+    flexShrink: 0,
     marginTop: -16
   },
   strip: {

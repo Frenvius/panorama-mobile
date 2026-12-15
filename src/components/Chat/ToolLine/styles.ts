@@ -1,54 +1,73 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS, MONO_FONT } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   tool: {
-    gap: 8
+    gap: 6
   },
   line: {
-    gap: 8,
+    alignItems: 'center',
     flexDirection: 'row',
-    alignItems: 'flex-start'
+    gap: 8
   },
   dot: {
-    marginTop: 6,
-    width: 6,
+    borderRadius: 3,
+    flexShrink: 0,
     height: 6,
-    borderRadius: 3
+    width: 6
+  },
+  name: {
+    color: COLORS.strong,
+    fontFamily: FONTS.monoMedium,
+    fontWeight: '500'
+  },
+  arg: {
+    color: COLORS.dim,
+    flex: 1,
+    fontFamily: FONTS.mono
+  },
+  counts: {
+    flexDirection: 'row',
+    gap: 4
+  },
+  add: {
+    color: COLORS.ok,
+    fontFamily: FONTS.mono,
+    fontSize: 11
+  },
+  del: {
+    color: COLORS.error,
+    fontFamily: FONTS.mono,
+    fontSize: 11
+  },
+  chevron: {
+    color: COLORS.dim,
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    lineHeight: 17
   },
   text: {
     flex: 1,
+    fontFamily: FONTS.mono,
     fontSize: 12,
-    lineHeight: 17,
-    color: COLORS.dim,
-    fontFamily: MONO_FONT
-  },
-  name: {
-    fontWeight: '700',
-    color: COLORS.text
-  },
-  chevron: {
-    fontSize: 14,
-    lineHeight: 17,
-    color: COLORS.dim,
-    fontFamily: MONO_FONT
+    lineHeight: 17
   },
   output: {
-    padding: 8,
-    fontSize: 11,
-    marginLeft: 16,
-    lineHeight: 15,
+    backgroundColor: COLORS.raised,
     borderRadius: 6,
     color: COLORS.text,
-    fontFamily: MONO_FONT,
-    backgroundColor: COLORS.raised
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    lineHeight: 15,
+    marginLeft: 14,
+    padding: 8
   },
   outputError: {
     color: COLORS.error
   },
   images: {
     gap: 4,
-    marginLeft: 16
+    marginLeft: 14
   }
 });

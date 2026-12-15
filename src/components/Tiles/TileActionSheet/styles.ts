@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   root: {
@@ -9,87 +9,145 @@ export default StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)'
+    backgroundColor: 'rgba(5,7,10,0.62)'
   },
   fill: {
     flex: 1
   },
   sheet: {
-    paddingTop: 16,
+    paddingTop: 10,
     paddingHorizontal: 16,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: COLORS.raised
+    paddingBottom: 32,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.line,
+    backgroundColor: COLORS.surface,
+    gap: 12
   },
   handle: {
     width: 40,
     height: 4,
     borderRadius: 2,
     alignSelf: 'center',
-    marginBottom: 16,
     backgroundColor: COLORS.faint
   },
-  header: {
-    gap: 8,
-    marginBottom: 16,
+  tileHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between'
+    gap: 12,
+    paddingHorizontal: 4,
+    paddingTop: 4
   },
-  closeButton: {
-    width: 32,
-    height: 32,
+  ring: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2.5,
+    flexShrink: 0
+  },
+  tileInfo: {
+    flex: 1,
+    minWidth: 0
+  },
+  tileTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.strong,
+    fontFamily: FONTS.uiSemibold
+  },
+  tileSubtitle: {
+    fontSize: 12,
+    color: COLORS.dim,
+    fontFamily: FONTS.mono
+  },
+  grid: {
+    flexDirection: 'row',
+    gap: 8
+  },
+  gridButton: {
+    flex: 1,
+    height: 76,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    backgroundColor: COLORS.raised,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8
+  },
+  gridLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.strong,
+    fontFamily: FONTS.uiMedium
+  },
+  input: {
+    padding: 12,
+    borderWidth: 1,
+    borderRadius: 12,
+    borderColor: COLORS.line,
+    color: COLORS.strong,
+    fontFamily: FONTS.ui,
+    fontSize: 15,
+    backgroundColor: COLORS.raised
+  },
+  closeCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#3a1c20',
+    backgroundColor: '#1a1215',
+    padding: 14,
+    gap: 12
+  },
+  closeCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10
+  },
+  closeCardTitle: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: COLORS.strong,
+    fontFamily: FONTS.uiMedium,
+    flex: 1
+  },
+  closeCardBody: {
+    fontSize: 13,
+    color: COLORS.dim,
+    fontFamily: FONTS.ui
+  },
+  closeCardActions: {
+    flexDirection: 'row',
+    gap: 8
+  },
+  cancelBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: COLORS.ghostBorder,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  closeSpacer: {
-    width: 32
-  },
-  title: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '600',
-    textAlign: 'center',
-    color: COLORS.strong
-  },
-  input: { padding: 8, borderWidth: 1, borderRadius: 8, borderColor: COLORS.border, color: COLORS.strong },
-  actions: {
-    gap: 8
-  },
-  actionRow: {
-    gap: 16,
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    flexDirection: 'row',
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface
-  },
-  actionPressed: {
-    backgroundColor: COLORS.window
-  },
-  message: {
-    fontSize: 15,
-    lineHeight: 22,
-    paddingBottom: 8,
-    textAlign: 'center',
-    color: COLORS.text
-  },
-  dangerRow: {
-    borderColor: COLORS.delBg,
-    backgroundColor: COLORS.delBg
-  },
-  dangerPressed: {
-    opacity: 0.8
-  },
-  dangerLabel: {
-    color: COLORS.error
-  },
-  actionLabel: {
-    fontSize: 15,
+  cancelLabel: {
+    fontSize: 14,
     fontWeight: '500',
-    color: COLORS.strong
+    color: COLORS.strong,
+    fontFamily: FONTS.uiMedium
+  },
+  closeBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.error,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  closeLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.window,
+    fontFamily: FONTS.uiSemibold
   }
 });

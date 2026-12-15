@@ -1,36 +1,41 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS, MONO_FONT } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   scroller: {
     flexGrow: 0
   },
   bar: {
-    gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8
   },
   key: {
-    minWidth: 48,
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    backgroundColor: COLORS.raised,
+    borderColor: COLORS.line,
+    borderRadius: 16,
     borderWidth: 1,
-    borderRadius: 6,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.raised
+    height: 32,
+    justifyContent: 'center',
+    paddingHorizontal: 12
   },
   pressed: {
     backgroundColor: COLORS.border
   },
   active: {
-    borderColor: COLORS.accent,
-    backgroundColor: COLORS.border
+    backgroundColor: '#1f3354',
+    borderColor: '#2c4a7a'
   },
   label: {
-    fontSize: 13,
     color: COLORS.text,
-    fontFamily: MONO_FONT
+    fontFamily: FONTS.mono,
+    fontSize: 12
+  },
+  activeLabel: {
+    color: COLORS.strong,
+    fontFamily: FONTS.mono,
+    fontSize: 12
   }
 });

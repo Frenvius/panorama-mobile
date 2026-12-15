@@ -4,33 +4,38 @@ import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   row: {
-    gap: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
     alignItems: 'center',
-    flexDirection: 'row'
+    borderBottomColor: COLORS.line,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    minHeight: 48,
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingVertical: 6
   },
-  pressed: {
-    backgroundColor: COLORS.raised
+  rowLast: {
+    borderBottomWidth: 0
   },
   status: {
-    width: 16,
-    fontSize: 14,
-    fontWeight: '700',
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    fontWeight: '600',
+    marginRight: 10,
     textAlign: 'center',
-    fontFamily: MONO_FONT
+    width: 14
   },
-  text: {
+  body: {
     flex: 1,
-    gap: 2
+    gap: 2,
+    minWidth: 0
   },
   name: {
-    fontSize: 14,
-    color: COLORS.strong
+    color: COLORS.strong,
+    fontSize: 14
   },
   dir: {
-    fontSize: 12,
     color: COLORS.dim,
-    fontFamily: MONO_FONT
+    fontFamily: MONO_FONT,
+    fontSize: 11
   }
 });

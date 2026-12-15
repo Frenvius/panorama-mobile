@@ -1,37 +1,42 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   container: {
-    paddingTop: 16,
-    paddingBottom: 4,
-    paddingHorizontal: 8,
-    backgroundColor: COLORS.window
+    borderRadius: 20,
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    backgroundColor: COLORS.raised,
+    overflow: 'hidden'
   },
   row: {
-    gap: 8,
+    gap: 10,
+    height: 48,
     alignItems: 'center',
-    flexDirection: 'row'
+    flexDirection: 'row',
+    paddingHorizontal: 14
   },
   title: {
     flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-    color: COLORS.dim,
-    textTransform: 'uppercase'
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.text,
+    fontFamily: FONTS.uiMedium
   },
   count: {
-    fontSize: 12,
-    color: COLORS.dim
+    fontSize: 13,
+    color: COLORS.dim,
+    fontFamily: FONTS.ui
   },
   showFinishedRow: {
-    paddingTop: 8
+    paddingHorizontal: 14,
+    paddingBottom: 12
   },
   showFinishedText: {
     fontSize: 12,
-    color: COLORS.dim
+    color: COLORS.dim,
+    fontFamily: FONTS.ui
   },
   showFinishedActive: {
     color: COLORS.accent

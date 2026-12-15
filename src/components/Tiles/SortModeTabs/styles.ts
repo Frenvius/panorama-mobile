@@ -1,28 +1,32 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   container: {
-    gap: 2,
     flexDirection: 'row',
-    paddingTop: 8,
-    paddingHorizontal: 16
+    backgroundColor: COLORS.window,
+    borderColor: COLORS.line,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 3
   },
   tab: {
     flex: 1,
-    paddingVertical: 6,
+    height: 34,
+    borderRadius: 11,
     alignItems: 'center',
-    borderRadius: 6,
-    backgroundColor: COLORS.surface
+    justifyContent: 'center',
+    backgroundColor: 'transparent'
   },
   tabSelected: {
-    backgroundColor: COLORS.raised
+    backgroundColor: COLORS.line
   },
   label: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '500',
-    color: COLORS.dim
+    color: COLORS.dim,
+    fontFamily: FONTS.uiMedium
   },
   labelSelected: {
     color: COLORS.strong

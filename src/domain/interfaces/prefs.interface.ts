@@ -11,4 +11,6 @@ export interface Prefs {
   terminalFontSize: number;
   chatFontSize: number;
   quickCommands: QuickCommand[];
+  activeHostId?: string;
+  lastFolder?: string;
 }

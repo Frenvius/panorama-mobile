@@ -66,7 +66,7 @@ const TerminalGrid = ({ frame, width }: TerminalGridProps) => {
 
   if (overflows) {
     return (
-      <ScrollView horizontal nestedScrollEnabled>
+      <ScrollView horizontal style={styles.scroll} nestedScrollEnabled>
         {grid}
       </ScrollView>
     );

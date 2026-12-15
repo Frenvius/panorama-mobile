@@ -16,5 +16,6 @@ export default StyleSheet.create({
   dim: { color: COLORS.dim, fontSize: 13 },
   action: { color: COLORS.accent, fontSize: 15, fontWeight: '600', paddingVertical: 8 },
   input: { color: COLORS.strong, backgroundColor: COLORS.surface, borderColor: COLORS.border, borderWidth: 1, borderRadius: 8, padding: 8, fontSize: 16 },
-  multiline: { minHeight: 96, textAlignVertical: 'top' }
+  multiline: { minHeight: 96, textAlignVertical: 'top' },
+  headerActions: { alignItems: 'flex-end', marginBottom: 8 }
 });

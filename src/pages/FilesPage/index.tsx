@@ -1,14 +1,16 @@
 import type { FileEntry, FileSearch } from '~/domain/interfaces/file.interface';
 
 import React from 'react';
-import { View, Text, TextInput, FlatList, RefreshControl, Alert, Pressable } from 'react-native';
+import { View, Text, TextInput, FlatList, RefreshControl, Alert, Pressable, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import pageStyles from '~/styles/page.styles';
+import AppHeader from '~/components/commons/AppHeader';
 import MatchText from '~/components/commons/MatchText';
 import CopyFeedback from '~/components/commons/CopyFeedback';
+import SheetSurface from '~/components/commons/SheetSurface';
 import { useCaps } from '~/usecase/hooks/useCaps';
 import { wave2Service } from '~/usecase/service/wave2';
 import { findMatches } from '~/usecase/util/findMatches';
@@ -44,7 +46,8 @@ const FilesPage = () => {
     setSearchError(null);
     if (!canSearch || !client || status !== ConnectionStatus.Ready || !query.trim()) return;
     const timer = setTimeout(() => {
-      wave2Service.searchFiles(client, tile, query)
+      wave2Service
+        .searchFiles(client, tile, query)
         .then((result) => { if (active) setSearch(result); })
         .catch((e: unknown) => { if (active) setSearchError(String(e)); });
     }, 250);
@@ -65,51 +68,127 @@ const FilesPage = () => {
     [router, host, tile, title, path]
   );
 
-  const showActions = (entry: FileEntry) => Alert.alert(entry.name, undefined, [
-    { text: 'Copy name', onPress: () => void copy(entry.name) },
-    { text: 'Copy relative path', onPress: () => void copy(childPath(path, entry.name)) },
-    { text: 'Cancel', style: 'cancel' }
-  ]);
+  const showActions = (entry: FileEntry) =>
+    Alert.alert(entry.name, undefined, [
+      { text: 'Copy name', onPress: () => void copy(entry.name) },
+      { text: 'Copy relative path', onPress: () => void copy(childPath(path, entry.name)) },
+      { text: 'Cancel', style: 'cancel' }
+    ]);
 
-  const renderHeader = () => (
-    <View style={styles.header}>
-      <Text style={styles.path} numberOfLines={2} ellipsizeMode="head">
-        {path ? `${title}/${path}` : title}
-      </Text>
-      {listing && listing.total > listing.entries.length && (
-        <Text style={styles.note}>
-          Showing {listing.entries.length} of {listing.total} entries
-        </Text>
-      )}
+  const folderName = path ? (path.split('/').pop() ?? path) : title;
+  const headerTitle = path ? folderName : `Files`;
+
+  const crumbs = path ? path.split('/') : [];
+
+  const renderBreadcrumb = () => (
+    <View style={styles.breadcrumb}>
+      <Text style={styles.crumbLink}>{title}</Text>
+      {crumbs.map((seg, i) => (
+        <React.Fragment key={i}>
+          <Text style={styles.crumbSep}>/</Text>
+          {i === crumbs.length - 1 ? (
+            <Text style={styles.crumbCurrent}>{seg}</Text>
+          ) : (
+            <Text style={styles.crumbLink}>{seg}</Text>
+          )}
+        </React.Fragment>
+      ))}
     </View>
   );
 
-  const renderEmpty = () => listing && <Text style={styles.note}>Empty folder.</Text>;
+  const results = search?.results ?? [];
 
   return (
     <View style={[pageStyles.screen, { paddingBottom: insets.bottom }]}>
-      <Stack.Screen options={{ title: path ? path.split('/').pop() : `Files · ${title}` }} />
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title={headerTitle} subtitle={title} />
       <CopyFeedback visible={copied} />
-      {canSearch && <TextInput accessibilityLabel="Search files" placeholder="Search files" placeholderTextColor={COLORS.dim} style={styles.input} value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />}
-      {(searching ? searchError : error) && <Text style={pageStyles.error}>{searching ? searchError : error}</Text>}
-      {searching ? <FlatList
-        data={search?.results ?? []}
-        keyboardShouldPersistTaps="handled"
-        keyExtractor={(entry) => entry.path}
-        ListHeaderComponent={search?.truncated ? <Text style={styles.note}>Results truncated.</Text> : undefined}
-        ListEmptyComponent={search ? <Text style={styles.note}>No matching files.</Text> : undefined}
-        renderItem={({ item }) => <Pressable accessibilityRole="button" onPress={() => openResult(item)} style={styles.result}>
-          <Feather name={item.dir ? 'folder' : 'file-text'} size={18} color={item.dir ? COLORS.accent : COLORS.dim} />
-          <Text style={styles.resultPath}><MatchText text={item.path} matches={findMatches([item.path], query).map((match) => ({ ...match, current: false }))} /></Text>
-        </Pressable>}
-      /> : <FlatList
-        data={listing?.entries ?? []}
-        keyExtractor={(entry) => entry.name}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={renderEmpty}
-        renderItem={({ item }) => <FileEntryRow entry={item} onOpen={openEntry} onActions={showActions} />}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.accent} />}
-      />}
+      {(searching ? searchError : error) && (
+        <Text style={pageStyles.error}>{searching ? searchError : error}</Text>
+      )}
+      <SheetSurface>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {canSearch && (
+            <View style={styles.searchPill}>
+              <Feather name="search" size={16} color={COLORS.dim} />
+              <TextInput
+                accessibilityLabel="Search files"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="Search files"
+                placeholderTextColor={COLORS.dim}
+                style={styles.searchInput}
+                value={query}
+                onChangeText={setQuery}
+              />
+            </View>
+          )}
+          {renderBreadcrumb()}
+          {searching ? (
+            <>
+              {search?.truncated && <Text style={styles.note}>Results truncated.</Text>}
+              {search && results.length === 0 && <Text style={styles.note}>No matching files.</Text>}
+              {results.length > 0 && (
+                <View style={styles.resultGroup}>
+                  {results.map((item, i) => (
+                    <Pressable
+                      key={item.path}
+                      accessibilityRole="button"
+                      onPress={() => openResult(item)}
+                      style={[styles.resultRow, i === results.length - 1 && styles.resultRowLast]}
+                    >
+                      <Feather
+                        name={item.dir ? 'folder' : 'file-text'}
+                        size={20}
+                        color={item.dir ? COLORS.busyText : COLORS.dim}
+                      />
+                      <Text style={styles.resultPath}>
+                        <MatchText
+                          text={item.path}
+                          matches={findMatches([item.path], query).map((match) => ({
+                            ...match,
+                            current: false
+                          }))}
+                        />
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              {listing && listing.total > listing.entries.length && (
+                <Text style={styles.note}>
+                  Showing {listing.entries.length} of {listing.total} entries
+                </Text>
+              )}
+              {listing && listing.entries.length === 0 && (
+                <Text style={styles.note}>Empty folder.</Text>
+              )}
+              {listing && listing.entries.length > 0 && (
+                <View style={styles.fileGroup}>
+                  <FlatList
+                    data={listing.entries}
+                    keyExtractor={(entry) => entry.name}
+                    renderItem={({ item }) => (
+                      <FileEntryRow entry={item} onOpen={openEntry} onActions={showActions} />
+                    )}
+                    scrollEnabled={false}
+                    refreshControl={
+                      <RefreshControl
+                        refreshing={loading}
+                        onRefresh={refresh}
+                        tintColor={COLORS.accent}
+                      />
+                    }
+                  />
+                </View>
+              )}
+            </>
+          )}
+        </ScrollView>
+      </SheetSurface>
     </View>
   );
 };

@@ -2,20 +2,29 @@ import type { PushPrefs } from '~/domain/interfaces/push.interface';
 
 import React from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { View, Text, Switch, Pressable, ScrollView } from 'react-native';
+import { View, Text, Switch, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import pageStyles from '~/styles/page.styles';
+import AppHeader from '~/components/commons/AppHeader';
+import Card from '~/components/commons/Card';
+import Chip from '~/components/commons/Chip';
+import ListGroup, { ListRow } from '~/components/commons/ListGroup';
+import SectionLabel from '~/components/commons/SectionLabel';
+import SheetSurface from '~/components/commons/SheetSurface';
+import { COLORS } from '~/usecase/util/constants';
 import { useCaps } from '~/usecase/hooks/useCaps';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
+import { useHosts } from '~/usecase/context/HostsContext';
 import { wave2Service } from '~/usecase/service/wave2';
-import { tileLabel } from '~/usecase/converter/tile.converter';
+import { tileLabel, folderLabel } from '~/usecase/converter/tile.converter';
 import { ConnectionStatus } from '~/domain/enums/connection.enum';
 
 import styles from './styles';
 
 const NotificationsPage = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { hosts } = useHosts();
   const { client, status } = useHostClient(id);
   const caps = useCaps(id);
   const { tiles } = useTiles(client, status);
@@ -23,6 +32,8 @@ const NotificationsPage = () => {
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const available = status === ConnectionStatus.Ready && caps.has('push.prefs');
+  const host = hosts.find((h) => h.id === id);
+  const hostName = host?.displayName || host?.name || '';
 
   React.useEffect(() => {
     let active = true;
@@ -58,31 +69,92 @@ const NotificationsPage = () => {
   };
 
   return (
-    <View style={pageStyles.screen}>
-      <Stack.Screen options={{ title: 'Notifications' }} />
-      {!available && <Text style={pageStyles.banner}>Notification settings are unavailable.</Text>}
-      {error && <Text style={pageStyles.error}>{error}</Text>}
-      {available && prefs && <ScrollView contentContainerStyle={pageStyles.list}>
-        {caps.has('push.setPrefs') && <><View style={styles.row}>
-          <Text style={styles.label}>Only when away from the computer</Text>
-          <Switch accessibilityLabel="Only when away from the computer" value={prefs.onlyWhenAway} onValueChange={setAway} disabled={busy} />
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>Sound</Text>
-          <Switch accessibilityLabel="Sound" value={prefs.sound} onValueChange={setSound} disabled={busy} />
-        </View></>}
-        <Text style={pageStyles.heading}>Muted tiles</Text>
-        {prefs.mutedTiles.length === 0 && <Text style={styles.label}>No muted tiles.</Text>}
-        {prefs.mutedTiles.map((tileId) => {
-          const tile = tiles.find((item) => item.tileId === tileId);
-          return <View style={styles.row} key={tileId}>
-            <Text style={styles.label}>{tile ? tileLabel(tile) : tileId}</Text>
-            {caps.has('push.mute') && <Pressable accessibilityRole="button" accessibilityLabel={`Unmute ${tile ? tileLabel(tile) : tileId}`} disabled={busy} onPress={() => unmute(tileId)}>
-              <Text style={pageStyles.headerAction}>Unmute</Text>
-            </Pressable>}
-          </View>;
-        })}
-      </ScrollView>}
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title="Notifications" subtitle={hostName} />
+      <SheetSurface>
+        <ScrollView contentContainerStyle={styles.content}>
+          {!available && (
+            <Card>
+              <View style={styles.unavailableCard}>
+                <Text style={styles.unavailableText}>Notification settings are unavailable.</Text>
+              </View>
+            </Card>
+          )}
+          {error && <Text style={styles.errorText}>{error}</Text>}
+          {available && prefs && (
+            <>
+              {caps.has('push.setPrefs') && (
+                <>
+                  <SectionLabel label="Alerts" />
+                  <ListGroup>
+                    <ListRow>
+                      <View style={styles.alertText}>
+                        <Text style={styles.alertTitle}>Only when away</Text>
+                        <Text style={styles.alertDescription}>Skip pushes while you are at the computer</Text>
+                      </View>
+                      <Switch
+                        value={prefs.onlyWhenAway}
+                        onValueChange={setAway}
+                        disabled={busy}
+                        accessibilityLabel="Only when away"
+                        trackColor={{ false: COLORS.ghostBorder, true: COLORS.accent }}
+                        thumbColor={COLORS.strong}
+                      />
+                    </ListRow>
+                    <ListRow last>
+                      <View style={styles.alertText}>
+                        <Text style={styles.alertTitle}>Sound</Text>
+                        <Text style={styles.alertDescription}>Play a sound with each push</Text>
+                      </View>
+                      <Switch
+                        value={prefs.sound}
+                        onValueChange={setSound}
+                        disabled={busy}
+                        accessibilityLabel="Sound"
+                        trackColor={{ false: COLORS.ghostBorder, true: COLORS.accent }}
+                        thumbColor={COLORS.strong}
+                      />
+                    </ListRow>
+                  </ListGroup>
+                </>
+              )}
+              <SectionLabel label={`Muted tiles · ${prefs.mutedTiles.length}`} />
+              {prefs.mutedTiles.length === 0 ? (
+                <ListGroup>
+                  <ListRow last>
+                    <Text style={styles.emptyText}>No muted tiles.</Text>
+                  </ListRow>
+                </ListGroup>
+              ) : (
+                <ListGroup>
+                  {prefs.mutedTiles.map((tileId, idx) => {
+                    const tile = tiles.find((item) => item.tileId === tileId);
+                    const label = tile ? tileLabel(tile) : tileId;
+                    const sub = tile
+                      ? tile.cwd
+                        ? `${folderLabel(tile.cwd).name} · ${tile.kind}`
+                        : tile.kind
+                      : '';
+                    const handleUnmute = () => unmute(tileId);
+                    return (
+                      <ListRow key={tileId} last={idx === prefs.mutedTiles.length - 1}>
+                        <View style={styles.tileText}>
+                          <Text style={styles.tileName} numberOfLines={1}>{label}</Text>
+                          {sub ? <Text style={styles.tileSub} numberOfLines={1}>{sub}</Text> : null}
+                        </View>
+                        {caps.has('push.mute') && (
+                          <Chip label="Unmute" onPress={handleUnmute} />
+                        )}
+                      </ListRow>
+                    );
+                  })}
+                </ListGroup>
+              )}
+            </>
+          )}
+        </ScrollView>
+      </SheetSurface>
     </View>
   );
 };

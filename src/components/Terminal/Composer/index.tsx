@@ -2,7 +2,7 @@ import type { ImageSource, PickedFile, PickedImage } from '~/domain/interfaces/a
 
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { View, Animated, TextInput, LayoutAnimation } from 'react-native';
+import { View, Text, Animated, TextInput, LayoutAnimation } from 'react-native';
 
 import ScalePress from '~/components/commons/ScalePress';
 import AttachSheet from '~/components/Terminal/AttachSheet';
@@ -48,6 +48,7 @@ const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputR
   const [sending, setSending] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
 
+  const isTerminal = !attachments;
   const attachmentCount = (attachments?.images.length ?? 0) + (attachments?.files.length ?? 0);
   const canSend = text.trim().length > 0 || attachmentCount > 0;
   const showStop = Boolean(onStop) && !canSend;
@@ -100,16 +101,18 @@ const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputR
         />
       )}
       <View style={styles.row}>
-        {attachments && (
-          <ScalePress label="Add context" onPress={openSheet} style={styles.circle}>
+        {attachments ? (
+          <ScalePress label="Add context" onPress={openSheet} style={[styles.circle, styles.circleAdd]}>
             <Feather name="plus" size={18} color={COLORS.text} />
           </ScalePress>
+        ) : (
+          <Text style={styles.prefix}>$</Text>
         )}
         <TextInput
           ref={inputRef}
           multiline
           value={text}
-          style={styles.input}
+          style={[styles.input, isTerminal && styles.inputMono]}
           autoCorrect={false}
           autoCapitalize="none"
           onChangeText={changeText}
@@ -129,8 +132,8 @@ const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputR
             pointerEvents={showStop ? 'auto' : 'none'}
             style={[styles.layer, { opacity: stopProgress, transform: [{ scale: stopScale }] }]}
           >
-            <ScalePress label="Stop" onPress={onStop} style={styles.circle}>
-              <Feather name="square" size={14} color={COLORS.text} />
+            <ScalePress label="Stop" onPress={onStop} style={[styles.circle, styles.stop]}>
+              <Feather name="square" size={14} color={COLORS.error} />
             </ScalePress>
           </Animated.View>
         </View>

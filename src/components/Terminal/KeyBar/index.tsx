@@ -17,13 +17,25 @@ interface KeyBarProps {
 
 const KeyBar = ({ onKey, modifiers, onModifier, onKeyboard, onPaste }: KeyBarProps) => (
   <ScrollView horizontal style={styles.scroller} keyboardShouldPersistTaps="always" contentContainerStyle={styles.bar}>
-    {(['ctrl', 'alt', 'shift'] as const).map((modifier) => (
-      <Pressable key={modifier} onPress={() => onModifier(modifier)} accessibilityRole="button" accessibilityLabel={modifier} accessibilityState={{ selected: modifiers[modifier] > 0 }} style={[styles.key, modifiers[modifier] > 0 && styles.active]}>
-        <Text style={styles.label}>{modifier === 'ctrl' ? 'Ctrl' : modifier === 'alt' ? 'Alt' : 'Shift'}{modifiers[modifier] === 2 ? ' ·' : ''}</Text>
-      </Pressable>
-    ))}
+    {(['ctrl', 'alt', 'shift'] as const).map((modifier) => {
+      const on = modifiers[modifier] > 0;
+      const locked = modifiers[modifier] === 2;
+      const label = modifier === 'ctrl' ? 'Ctrl' : modifier === 'alt' ? 'Alt' : 'Shift';
+      return (
+        <Pressable
+          key={modifier}
+          onPress={() => onModifier(modifier)}
+          accessibilityRole="button"
+          accessibilityLabel={modifier}
+          accessibilityState={{ selected: on }}
+          style={[styles.key, on && styles.active]}
+        >
+          <Text style={on ? styles.activeLabel : styles.label}>{locked ? `${label} ·` : label}</Text>
+        </Pressable>
+      );
+    })}
     <Pressable onPress={onKeyboard} accessibilityRole="button" accessibilityLabel="Toggle keyboard" style={styles.key}>
-      <Feather name="edit-3" size={16} color={COLORS.text} />
+      <Feather name="edit-3" size={14} color={COLORS.text} />
     </Pressable>
     <Pressable onPress={onPaste} accessibilityRole="button" accessibilityLabel="Paste" style={styles.key}>
       <Text style={styles.label}>Paste</Text>

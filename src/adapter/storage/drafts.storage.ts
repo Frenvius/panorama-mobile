@@ -47,18 +47,18 @@ export const readDrafts = (): Record<string, StoredDraft> => {
 
 export const writeDrafts = (drafts: Record<string, StoredDraft>) => {
   try {
-    file.write(JSON.stringify(drafts));
+    file.writeSync(JSON.stringify(drafts));
   } catch (error) {
     console.warn('Could not save drafts', error);
   }
 };
 
-export const keepAttachment = (uri: string): string => {
+export const keepAttachment = async (uri: string): Promise<string> => {
   try {
     if (!attachmentDir.exists) attachmentDir.create({ intermediates: true });
     const source = new File(uri);
     const copy = new File(attachmentDir, `${Date.now()}-${copyCount++}-${source.name}`);
-    source.copy(copy);
+    await source.copy(copy);
     return copy.uri;
   } catch (error) {
     console.warn('Could not keep attachment', error);

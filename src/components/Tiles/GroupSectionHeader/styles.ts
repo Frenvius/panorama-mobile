@@ -5,8 +5,8 @@ import { COLORS } from '~/usecase/util/constants';
 export default StyleSheet.create({
   container: {
     paddingTop: 8,
-    paddingHorizontal: 8,
-    backgroundColor: COLORS.window
+    paddingHorizontal: 0,
+    backgroundColor: COLORS.surface
   },
   spaceName: {
     fontSize: 14,

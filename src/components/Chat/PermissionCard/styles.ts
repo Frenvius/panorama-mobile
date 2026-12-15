@@ -1,71 +1,95 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS, MONO_FONT } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   card: {
-    gap: 8,
-    padding: 16,
+    backgroundColor: COLORS.raised,
+    borderColor: COLORS.warnBorder,
+    borderRadius: 20,
     borderWidth: 1,
-    borderRadius: 8,
-    borderColor: COLORS.warn,
-    backgroundColor: COLORS.surface
+    gap: 12,
+    padding: 14
+  },
+  titleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8
+  },
+  titleDot: {
+    backgroundColor: COLORS.warn,
+    borderRadius: 4,
+    flexShrink: 0,
+    height: 8,
+    width: 8
   },
   title: {
+    color: COLORS.strong,
+    flex: 1,
+    fontFamily: FONTS.uiSemibold,
     fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.warn
+    fontWeight: '600'
+  },
+  summaryBox: {
+    backgroundColor: COLORS.window,
+    borderColor: COLORS.line,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 10
   },
   summary: {
-    fontSize: 12,
-    lineHeight: 17,
     color: COLORS.text,
-    fontFamily: MONO_FONT
+    fontFamily: FONTS.mono,
+    fontSize: 13,
+    lineHeight: 18
   },
   actions: {
-    gap: 8,
-    marginTop: 8,
-    flexDirection: 'row'
+    flexDirection: 'row',
+    gap: 8
   },
   button: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    alignItems: 'center',
+    borderColor: COLORS.ghostBorder,
+    borderRadius: 22,
     borderWidth: 1,
-    borderRadius: 6,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.raised
+    flex: 1,
+    height: 44,
+    justifyContent: 'center'
   },
   allow: {
-    borderColor: COLORS.ok,
-    backgroundColor: COLORS.ok
+    backgroundColor: COLORS.accent,
+    borderColor: COLORS.accent
   },
   always: {
-    gap: 4,
-    padding: 8,
-    borderWidth: 1,
-    borderRadius: 6,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.raised
+    paddingHorizontal: 4,
+    paddingVertical: 2
+  },
+  alwaysText: {
+    color: COLORS.busyText,
+    fontSize: 13
   },
   rule: {
-    fontSize: 12,
-    color: COLORS.dim,
-    fontFamily: MONO_FONT
+    color: COLORS.busyText,
+    fontFamily: FONTS.mono,
+    fontSize: 12
   },
   error: {
-    fontSize: 13,
-    color: COLORS.error
+    color: COLORS.error,
+    fontSize: 13
   },
   disabled: {
     opacity: 0.4
   },
   label: {
+    color: COLORS.text,
+    fontFamily: FONTS.uiMedium,
     fontSize: 14,
-    color: COLORS.text
+    fontWeight: '500'
   },
   allowLabel: {
+    color: COLORS.window,
+    fontFamily: FONTS.uiSemibold,
     fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.window
+    fontWeight: '600'
   }
 });

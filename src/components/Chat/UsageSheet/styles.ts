@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   root: {
@@ -15,100 +15,207 @@ export default StyleSheet.create({
     flex: 1
   },
   sheet: {
-    paddingTop: 16,
-    paddingHorizontal: 16,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: COLORS.surface,
+    borderTopColor: COLORS.line,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
     overflow: 'hidden',
-    backgroundColor: COLORS.raised
+    paddingHorizontal: 16,
+    paddingTop: 10
   },
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
     alignSelf: 'center',
-    marginBottom: 16,
-    backgroundColor: COLORS.faint
+    backgroundColor: COLORS.faint,
+    borderRadius: 2,
+    height: 4,
+    marginBottom: 12,
+    width: 40
   },
   header: {
-    marginBottom: 24,
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between'
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+    paddingHorizontal: 4
+  },
+  headerRight: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 4
   },
   headerButton: {
-    width: 32,
-    height: 32,
     alignItems: 'center',
-    justifyContent: 'center'
+    height: 36,
+    justifyContent: 'center',
+    width: 36
   },
   title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.strong
+    color: COLORS.strong,
+    fontFamily: FONTS.title,
+    fontSize: 20,
+    fontWeight: '500'
   },
   scroll: {
     flex: 1
   },
   sectionLabel: {
+    color: COLORS.dim,
     fontSize: 12,
     fontWeight: '500',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
     marginBottom: 8,
     marginTop: 16,
-    color: COLORS.dim,
+    paddingHorizontal: 4,
     textTransform: 'uppercase'
   },
-  card: {
-    borderRadius: 16,
-    padding: 16,
-    backgroundColor: COLORS.surface
+  contextCard: {
+    backgroundColor: COLORS.raised,
+    borderColor: COLORS.line,
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: 8,
+    padding: 14
   },
-  cardRow: {
+  contextCardRow: {
+    alignItems: 'baseline',
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8
+    justifyContent: 'space-between'
   },
   cardLabel: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: COLORS.strong
+    color: COLORS.strong,
+    fontWeight: '500'
   },
   cardPercent: {
-    fontSize: 14,
-    color: COLORS.dim
+    color: COLORS.strong,
+    fontFamily: FONTS.mono,
+    fontSize: 13
   },
   cardPercentWarn: {
-    fontSize: 14,
-    color: COLORS.warn
+    color: COLORS.waitText
   },
   barTrack: {
-    height: 8,
+    backgroundColor: COLORS.window,
     borderRadius: 4,
-    backgroundColor: COLORS.faint,
-    overflow: 'hidden',
-    marginBottom: 8
+    height: 8,
+    overflow: 'hidden'
   },
   barFill: {
-    height: 8,
+    backgroundColor: COLORS.accent,
     borderRadius: 4,
-    backgroundColor: COLORS.accent
+    height: 8
+  },
+  barTrackSmall: {
+    backgroundColor: COLORS.window,
+    borderRadius: 3,
+    height: 6,
+    overflow: 'hidden'
+  },
+  barFillSmall: {
+    backgroundColor: COLORS.faint,
+    borderRadius: 3,
+    height: 6
   },
   barFillWarn: {
-    height: 8,
-    borderRadius: 4,
     backgroundColor: COLORS.warn
   },
   cardSub: {
+    color: COLORS.dim,
+    fontFamily: FONTS.mono,
+    fontSize: 12
+  },
+  listGroup: {
+    backgroundColor: COLORS.raised,
+    borderColor: COLORS.line,
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden'
+  },
+  listRow: {
+    alignItems: 'center',
+    borderBottomColor: COLORS.line,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 12
+  },
+  listRowLast: {
+    borderBottomWidth: 0
+  },
+  listRowPressed: {
+    opacity: 0.6
+  },
+  listRowContent: {
+    flex: 1,
+    gap: 6
+  },
+  listRowTop: {
+    alignItems: 'baseline',
+    flexDirection: 'row',
+    justifyContent: 'space-between'
+  },
+  listRowLabel: {
+    color: COLORS.strong,
+    fontSize: 14
+  },
+  listRowPercent: {
+    color: COLORS.text,
+    fontFamily: FONTS.mono,
+    fontSize: 13
+  },
+  listRowPercentWarn: {
+    color: COLORS.waitText
+  },
+  listRowSub: {
+    color: COLORS.dim,
+    fontSize: 12
+  },
+  accountSwatch: {
+    borderRadius: 8,
+    flexShrink: 0,
+    height: 28,
+    width: 28
+  },
+  accountInfo: {
+    flex: 1,
+    minWidth: 0
+  },
+  accountLabel: {
+    color: COLORS.strong,
+    fontSize: 14
+  },
+  accountEmail: {
+    color: COLORS.dim,
+    fontSize: 12,
+    marginTop: 2
+  },
+  accountRight: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8
+  },
+  pencilButton: {
+    padding: 4
+  },
+  renameInput: {
+    color: COLORS.text,
+    fontSize: 14,
+    paddingHorizontal: 0,
+    paddingVertical: 0
+  },
+  agentNote: {
+    color: COLORS.dim,
     fontSize: 13,
-    color: COLORS.dim
+    marginBottom: 8,
+    paddingHorizontal: 4
   },
   errorText: {
-    paddingVertical: 24,
-    textAlign: 'center',
+    color: COLORS.dim,
     fontSize: 14,
-    color: COLORS.dim
+    paddingVertical: 24,
+    textAlign: 'center'
   },
   spinner: {
     paddingVertical: 24

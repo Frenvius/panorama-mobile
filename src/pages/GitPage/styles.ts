@@ -1,72 +1,120 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, FONTS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
-  header: {
-    gap: 4,
+  content: {
+    gap: 16,
     padding: 16,
-    marginBottom: 8,
-    borderBottomWidth: 1,
-    borderColor: COLORS.border
+    paddingBottom: 24
   },
-  branch: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.strong
-  },
-  track: {
-    fontSize: 13,
-    color: COLORS.text
-  },
-  section: {
-    flexDirection: 'row',
+  branchCard: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 8
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14
   },
-  sectionTitle: {
+  branchIcon: {
+    alignItems: 'center',
+    backgroundColor: COLORS.line,
+    borderRadius: 12,
+    height: 40,
+    justifyContent: 'center',
+    width: 40
+  },
+  branchInfo: {
+    flex: 1,
+    gap: 2,
+    minWidth: 0
+  },
+  branchName: {
     color: COLORS.strong,
-    fontSize: 16,
+    fontFamily: MONO_FONT,
+    fontSize: 14,
     fontWeight: '600'
   },
-  file: {
-    flexDirection: 'row',
+  branchTrack: {
+    color: COLORS.dim,
+    fontSize: 12
+  },
+  branchAhead: {
+    color: COLORS.busyText,
+    fontSize: 12
+  },
+  pushPill: {
     alignItems: 'center',
-    paddingRight: 16
-  },
-  fileBody: {
-    flex: 1
-  },
-  commitBar: {
-    borderTopWidth: 1,
-    borderColor: COLORS.border,
-    padding: 16,
-    gap: 8
-  },
-  commitRow: {
+    backgroundColor: COLORS.strong,
+    borderColor: COLORS.strong,
+    borderRadius: 18,
+    borderWidth: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8
+    gap: 4,
+    height: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14
   },
-  input: {
-    flex: 1,
-    minHeight: 40,
-    maxHeight: 120,
-    padding: 8,
-    color: COLORS.strong,
+  pushLabel: {
+    color: COLORS.window,
+    fontFamily: FONTS.uiSemibold,
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  sectionHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    paddingVertical: 2
+  },
+  sectionLabel: {
+    color: COLORS.dim,
+    fontSize: 12,
+    fontWeight: '500',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase'
+  },
+  sectionLink: {
+    color: COLORS.busyText,
+    fontSize: 13
+  },
+  sectionLinkDisabled: {
+    opacity: 0.4
+  },
+  fileGroup: {
     backgroundColor: COLORS.raised,
-    borderRadius: 8
+    borderColor: COLORS.line,
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden'
+  },
+  commitArea: {
+    borderTopColor: COLORS.line,
+    borderTopWidth: 1,
+    gap: 8,
+    padding: 16
+  },
+  inputCard: {
+    backgroundColor: COLORS.raised,
+    borderColor: COLORS.line,
+    borderRadius: 16,
+    borderWidth: 1,
+    minHeight: 72,
+    padding: 12,
+    paddingTop: 12
+  },
+  textInput: {
+    color: COLORS.strong,
+    flex: 1,
+    fontFamily: FONTS.ui,
+    fontSize: 15,
+    minHeight: 48
+  },
+  success: {
+    color: COLORS.ok,
+    fontSize: 13,
+    textAlign: 'center'
   },
   disabled: {
     opacity: 0.4
-  },
-  success: {
-    color: COLORS.ok
-  },
-  count: {
-    fontSize: 13,
-    color: COLORS.dim
   }
 });

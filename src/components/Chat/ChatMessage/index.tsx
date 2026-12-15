@@ -41,7 +41,11 @@ const ChatMessage = ({ text, fromUser }: ChatMessageProps) => {
   return (
     <View>
       <View onTouchEnd={handleTouchEnd} accessible accessibilityLabel="Message actions" onAccessibilityTap={showActions}>
-        {fromUser ? <View style={styles.user}><Text selectable style={[styles.prose, { fontSize: prefs.chatFontSize, lineHeight: prefs.chatFontSize * 22 / 15 }]}>{text}</Text></View> : <Markdown text={text} />}
+        {fromUser ? (
+          <View style={styles.user}>
+            <Text selectable style={[styles.prose, styles.userProse, { fontSize: prefs.chatFontSize, lineHeight: prefs.chatFontSize * 20 / 15 }]}>{text}</Text>
+          </View>
+        ) : <Markdown text={text} />}
       </View>
       <CopyFeedback visible={copied} />
       <Modal visible={selecting} animationType="slide" onRequestClose={() => setSelecting(false)}>

@@ -1,15 +1,17 @@
+import type { TileAccount } from '~/domain/interfaces/account.interface';
 import type { ChatContext } from '~/domain/interfaces/chat.interface';
 import type { UsageWindow } from '~/domain/interfaces/usage.interface';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 import React from 'react';
-import { ActivityIndicator, Animated, Dimensions, Modal, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ScalePress from '~/components/commons/ScalePress';
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, agentLabel } from '~/usecase/util/constants';
 import { formatReset, formatTokens, contextPercent } from '~/usecase/converter/usage.converter';
+import { useTileAccounts } from '~/usecase/hooks/useTileAccounts';
 
 import styles from './styles';
 
@@ -19,6 +21,10 @@ interface UsageSheetProps {
   windows: UsageWindow[] | null;
   error: string | null;
   loading: boolean;
+  agent: string | null;
+  hostId: string;
+  tileId: string;
+  account: TileAccount | null;
   onClose: () => void;
   onRefresh: () => void;
 }
@@ -31,26 +37,37 @@ const DISMISS_DRAG = 80;
 const GRAB_ZONE = 120;
 const DISMISS_VELOCITY = 0.8;
 
+const SWATCH_COLORS = ['#d97757', '#3a7fdd', '#3fb950', '#d29922', '#b080d4', '#5b9cff'];
+const swatchColor = (id: string): string => SWATCH_COLORS[id.charCodeAt(0) % SWATCH_COLORS.length];
+
 const isWarn = (used: number) => used >= 90;
 
-const UsageBar = ({ used }: { used: number }) => (
-  <View style={styles.barTrack}>
-    <View style={[isWarn(used) ? styles.barFillWarn : styles.barFill, { width: `${used}%` }]} />
+const UsageBar = ({ used, small }: { used: number; small?: boolean }) => (
+  <View style={small ? styles.barTrackSmall : styles.barTrack}>
+    <View style={[small ? styles.barFillSmall : styles.barFill, isWarn(used) && styles.barFillWarn, { width: `${used}%` }]} />
   </View>
 );
 
-const UsageCard = ({ label, used, sub }: { label: string; used: number; sub?: string | null }) => (
-  <View style={styles.card}>
-    <View style={styles.cardRow}>
-      <Text style={styles.cardLabel}>{label}</Text>
-      <Text style={isWarn(used) ? styles.cardPercentWarn : styles.cardPercent}>{`${Math.round(used)}% used`}</Text>
+const ContextCard = ({ context }: { context: ChatContext | null }) => {
+  const used = contextPercent(context);
+  if (used === null) return null;
+  const sub =
+    context && typeof context.tokens === 'number' && typeof context.window === 'number'
+      ? `${formatTokens(context.tokens)} of ${formatTokens(context.window)} tokens`
+      : null;
+  return (
+    <View style={styles.contextCard}>
+      <View style={styles.contextCardRow}>
+        <Text style={styles.cardLabel}>Context window</Text>
+        <Text style={[styles.cardPercent, isWarn(used) && styles.cardPercentWarn]}>{`${Math.round(used)}%`}</Text>
+      </View>
+      <UsageBar used={used} />
+      {sub ? <Text style={styles.cardSub}>{sub}</Text> : null}
     </View>
-    <UsageBar used={used} />
-    {sub ? <Text style={styles.cardSub}>{sub}</Text> : null}
-  </View>
-);
+  );
+};
 
-const UsageSheet = ({ visible, context, windows, error, loading, onClose, onRefresh }: UsageSheetProps) => {
+const UsageSheet = ({ visible, context, windows, error, loading, agent, hostId, tileId, account, onClose, onRefresh }: UsageSheetProps) => {
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = React.useState(visible);
   const progress = React.useRef(new Animated.Value(0)).current;
@@ -60,12 +77,11 @@ const UsageSheet = ({ visible, context, windows, error, loading, onClose, onRefr
   const contentHeight = React.useRef(0);
   const viewportHeight = React.useRef(0);
   const [expanded, setExpanded] = React.useState(false);
-
-  const snapTo = (target: number) => {
-    heightAt.current = target;
-    setExpanded(target === FULL);
-    Animated.spring(height, { toValue: target, speed: 16, bounciness: 2, useNativeDriver: false }).start();
-  };
+  const [optimisticId, setOptimisticId] = React.useState<string | null>(null);
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [editValue, setEditValue] = React.useState('');
+  const submitFiredRef = React.useRef(false);
+  const { accounts, loading: acLoading, error: acError, hasCap, hasRenameCap, load: loadAccounts, switchAccount, renameAccount } = useTileAccounts(hostId, agent);
 
   React.useEffect(() => {
     if (!visible) return;
@@ -74,7 +90,14 @@ const UsageSheet = ({ visible, context, windows, error, loading, onClose, onRefr
     heightAt.current = HALF;
     setExpanded(false);
     Animated.spring(progress, { toValue: 1, speed: 16, bounciness: 4, useNativeDriver: false }).start();
-  }, [visible, progress, height]);
+    if (hasCap) void loadAccounts();
+  }, [visible, progress, height, hasCap, loadAccounts]);
+
+  const snapTo = (target: number) => {
+    heightAt.current = target;
+    setExpanded(target === FULL);
+    Animated.spring(height, { toValue: target, speed: 16, bounciness: 2, useNativeDriver: false }).start();
+  };
 
   const dismiss = () => {
     Animated.timing(progress, { toValue: 0, duration: EXIT_MS, useNativeDriver: false }).start(() => {
@@ -83,14 +106,9 @@ const UsageSheet = ({ visible, context, windows, error, loading, onClose, onRefr
     });
   };
 
-  const close = () => dismiss();
-
   const settle = (dy: number, vy: number) => {
     const end = heightAt.current - dy;
-    if (end < HALF - DISMISS_DRAG || (vy > DISMISS_VELOCITY && heightAt.current === HALF)) {
-      dismiss();
-      return;
-    }
+    if (end < HALF - DISMISS_DRAG || (vy > DISMISS_VELOCITY && heightAt.current === HALF)) { dismiss(); return; }
     if (vy < -DISMISS_VELOCITY) return snapTo(FULL);
     if (vy > DISMISS_VELOCITY) return snapTo(HALF);
     snapTo(end > (HALF + FULL) / 2 ? FULL : HALF);
@@ -119,35 +137,53 @@ const UsageSheet = ({ visible, context, windows, error, loading, onClose, onRefr
     });
   }, [height]);
 
-  const onContentSizeChange = (_: number, h: number) => {
-    contentHeight.current = h;
-  };
-
-  const onScrollLayout = (event: LayoutChangeEvent) => {
-    viewportHeight.current = event.nativeEvent.layout.height;
-  };
-
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    atTop.current = event.nativeEvent.contentOffset.y <= 0;
-  };
+  const onContentSizeChange = (_: number, h: number) => { contentHeight.current = h; };
+  const onScrollLayout = (event: LayoutChangeEvent) => { viewportHeight.current = event.nativeEvent.layout.height; };
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => { atTop.current = event.nativeEvent.contentOffset.y <= 0; };
 
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [HALF, 0] });
 
-  const contextUsed = contextPercent(context);
-
-  const contextSub =
-    context && typeof context.tokens === 'number' && typeof context.window === 'number'
-      ? `${formatTokens(context.tokens)} of ${formatTokens(context.window)} tokens`
-      : null;
-
+  const currentId = optimisticId ?? account?.id ?? null;
+  const isAgy = agent === 'antigravity';
   const sessionWindow = windows?.find((w) => w.key === 'session') ?? null;
   const otherWindows = windows?.filter((w) => w.key !== 'session') ?? [];
 
+  const pickAccount = (id: string) => {
+    if (editingId) return;
+    setOptimisticId(id);
+    dismiss();
+    switchAccount(tileId, agent ?? '', id)
+      .then((result) => { if (!result.restarted) Alert.alert('Account switched', 'Saved. Applies when the desktop app restarts the tile.'); })
+      .catch((e: unknown) => { setOptimisticId(null); Alert.alert('Switch failed', String(e)); });
+  };
+
+  const startEdit = (id: string, label: string) => {
+    submitFiredRef.current = false;
+    setEditingId(id);
+    setEditValue(label);
+  };
+
+  const cancelEdit = () => { setEditingId(null); setEditValue(''); };
+
+  const commitEdit = (id: string) => {
+    submitFiredRef.current = true;
+    const label = editValue.trim();
+    setEditingId(null);
+    setEditValue('');
+    renameAccount(agent ?? '', id, label).catch((e: unknown) => Alert.alert('Rename failed', String(e)));
+  };
+
+  const handleEditBlur = (id: string) => {
+    if (!submitFiredRef.current) cancelEdit();
+    submitFiredRef.current = false;
+    void id;
+  };
+
   return (
-    <Modal visible={mounted} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={dismiss} statusBarTranslucent>
       <View style={styles.root}>
         <Animated.View style={[styles.backdrop, { opacity: progress }]}>
-          <Pressable style={styles.fill} onPress={close} accessibilityLabel="Close" />
+          <Pressable style={styles.fill} onPress={dismiss} accessibilityLabel="Close" />
         </Animated.View>
         <Animated.View
           style={[styles.sheet, { height, paddingBottom: insets.bottom + 16, transform: [{ translateY }] }]}
@@ -155,13 +191,15 @@ const UsageSheet = ({ visible, context, windows, error, loading, onClose, onRefr
         >
           <View style={styles.handle} />
           <View style={styles.header}>
-            <ScalePress label="Close" onPress={close} style={styles.headerButton}>
-              <Feather name="x" size={20} color={COLORS.text} />
-            </ScalePress>
-            <Text style={styles.title}>Usage</Text>
-            <ScalePress label="Refresh" onPress={onRefresh} style={styles.headerButton} disabled={loading}>
-              <Feather name="rotate-cw" size={18} color={loading ? COLORS.faint : COLORS.text} />
-            </ScalePress>
+            <Text style={styles.title}>{agentLabel(agent)}</Text>
+            <View style={styles.headerRight}>
+              <ScalePress label="Refresh" onPress={onRefresh} style={styles.headerButton} disabled={loading}>
+                <Feather name="rotate-cw" size={18} color={loading ? COLORS.faint : COLORS.text} />
+              </ScalePress>
+              <ScalePress label="Close" onPress={dismiss} style={styles.headerButton}>
+                <Feather name="x" size={20} color={COLORS.text} />
+              </ScalePress>
+            </View>
           </View>
           <ScrollView
             style={styles.scroll}
@@ -172,42 +210,115 @@ const UsageSheet = ({ visible, context, windows, error, loading, onClose, onRefr
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
           >
-            {loading && !windows && !context && (
-              <ActivityIndicator style={styles.spinner} color={COLORS.accent} />
-            )}
-            {error === 'signed-out' && (
-              <Text style={styles.errorText}>Sign in to Claude on the desktop to see plan usage.</Text>
-            )}
-            {error && error !== 'signed-out' && (
-              <Text style={styles.errorText}>{error}</Text>
-            )}
-            {contextUsed !== null && (
-              <>
-                <Text style={styles.sectionLabel}>Context</Text>
-                <UsageCard label="Context window" used={contextUsed} sub={contextSub} />
-              </>
+            {loading && !windows && !context && <ActivityIndicator style={styles.spinner} color={COLORS.accent} />}
+            {error === 'signed-out' && <Text style={styles.errorText}>Sign in to Claude on the desktop to see plan usage.</Text>}
+            {error && error !== 'signed-out' && <Text style={styles.errorText}>{error}</Text>}
+
+            <ContextCard context={context} />
+
+            {(sessionWindow || otherWindows.length > 0) && (
+              <Text style={styles.sectionLabel}>Plan usage</Text>
             )}
             {sessionWindow && (
-              <>
-                <Text style={styles.sectionLabel}>Plan usage</Text>
-                <UsageCard
-                  label={sessionWindow.label}
-                  used={sessionWindow.used}
-                  sub={formatReset(sessionWindow.resetsAt)}
-                />
-              </>
-            )}
-            {otherWindows.length > 0 && (
-              <>
-                <Text style={styles.sectionLabel}>Weekly limits</Text>
-                {otherWindows.map((w) => (
-                  <UsageCard
-                    key={w.key}
-                    label={w.label}
-                    used={w.used}
-                    sub={formatReset(w.resetsAt)}
-                  />
+              <View style={styles.listGroup}>
+                <View style={styles.listRow}>
+                  <View style={styles.listRowContent}>
+                    <View style={styles.listRowTop}>
+                      <Text style={styles.listRowLabel}>{sessionWindow.label}</Text>
+                      <Text style={[styles.listRowPercent, isWarn(sessionWindow.used) && styles.listRowPercentWarn]}>
+                        {`${Math.round(sessionWindow.used)}%`}
+                      </Text>
+                    </View>
+                    <UsageBar used={sessionWindow.used} small />
+                    <Text style={styles.listRowSub}>{formatReset(sessionWindow.resetsAt)}</Text>
+                  </View>
+                </View>
+                {otherWindows.map((w, i) => (
+                  <View key={w.key} style={[styles.listRow, i === otherWindows.length - 1 && styles.listRowLast]}>
+                    <View style={styles.listRowContent}>
+                      <View style={styles.listRowTop}>
+                        <Text style={styles.listRowLabel}>{w.label}</Text>
+                        <Text style={[styles.listRowPercent, isWarn(w.used) && styles.listRowPercentWarn]}>
+                          {`${Math.round(w.used)}%`}
+                        </Text>
+                      </View>
+                      <UsageBar used={w.used} small />
+                      <Text style={styles.listRowSub}>{formatReset(w.resetsAt)}</Text>
+                    </View>
+                  </View>
                 ))}
+              </View>
+            )}
+
+            {hasCap && accounts.length > 0 && (
+              <>
+                <Text style={styles.sectionLabel}>Account</Text>
+                {isAgy && <Text style={styles.agentNote}>Switches Antigravity on the whole PC; open agy tiles restart.</Text>}
+                {acError && <Text style={styles.errorText}>{acError}</Text>}
+                {acLoading && accounts.length === 0 ? (
+                  <ActivityIndicator style={styles.spinner} color={COLORS.accent} />
+                ) : (
+                  <View style={styles.listGroup}>
+                    {accounts.map((a, i) => {
+                      const checked = a.id === currentId;
+                      const isEditing = editingId === a.id;
+                      const showEmail = Boolean(a.email && a.email !== a.label);
+                      const handlePress = () => pickAccount(a.id);
+                      const handlePencil = () => startEdit(a.id, a.label);
+                      const handleSubmit = () => commitEdit(a.id);
+                      const handleBlur = () => handleEditBlur(a.id);
+                      return (
+                        <Pressable
+                          key={a.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={checked ? `${a.label}, selected` : a.label}
+                          onPress={handlePress}
+                          style={({ pressed }) => [
+                            styles.listRow,
+                            i === accounts.length - 1 && styles.listRowLast,
+                            pressed && !isEditing && styles.listRowPressed
+                          ]}
+                        >
+                          <View style={[styles.accountSwatch, { backgroundColor: swatchColor(a.id) }]} />
+                          <View style={styles.accountInfo}>
+                            {isEditing ? (
+                              <TextInput
+                                style={styles.renameInput}
+                                value={editValue}
+                                onChangeText={setEditValue}
+                                placeholder={a.email ?? 'Nickname'}
+                                placeholderTextColor={COLORS.dim}
+                                maxLength={40}
+                                returnKeyType="done"
+                                autoFocus
+                                onSubmitEditing={handleSubmit}
+                                onBlur={handleBlur}
+                              />
+                            ) : (
+                              <>
+                                <Text style={styles.accountLabel}>{a.label}</Text>
+                                {showEmail ? <Text style={styles.accountEmail}>{a.email}</Text> : null}
+                              </>
+                            )}
+                          </View>
+                          <View style={styles.accountRight}>
+                            {checked && !isEditing ? <Feather name="check" size={16} color={COLORS.accent} /> : null}
+                            {hasRenameCap && !isEditing ? (
+                              <Pressable
+                                onPress={handlePencil}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Rename ${a.label}`}
+                                style={styles.pencilButton}
+                              >
+                                <Feather name="edit-2" size={14} color={COLORS.dim} />
+                              </Pressable>
+                            ) : null}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
               </>
             )}
             <View style={{ height: 8 }} />

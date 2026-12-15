@@ -4,6 +4,7 @@ import React from 'react';
 import { useRouter, usePathname, useGlobalSearchParams } from 'expo-router';
 
 import { useHosts } from '~/usecase/context/HostsContext';
+import { useActiveHost } from '~/usecase/hooks/useActiveHost';
 import { hostIdFromKey } from '~/usecase/util/pairingUtils';
 import { toPushTarget } from '~/usecase/converter/push.converter';
 import { promptActionService } from '~/usecase/service/promptAction';
@@ -13,6 +14,7 @@ export const usePushRouting = () => {
   const router = useRouter();
   const pathname = usePathname();
   const { hosts } = useHosts();
+  const { setActiveHost } = useActiveHost();
   const handled = React.useRef(new Set<string>());
   const current = useGlobalSearchParams<{ host?: string; tile?: string }>();
   const [target, setTarget] = React.useState<PushTarget | null>(() => toPushTarget(lastPushOpen()));
@@ -33,8 +35,9 @@ export const usePushRouting = () => {
     handled.current.add(target.id);
     clearPushOpen();
     if (pathname === '/terminal' && current.host === hostId && current.tile === target.tileId) return;
+    setActiveHost(hostId);
     if (router.canDismiss()) router.dismissAll();
-    router.push({ pathname: '/host/[id]', params: { id: hostId } });
+    router.replace('/(tabs)/tiles');
     router.push({
       pathname: '/terminal',
       params: { host: hostId, tile: target.tileId, title: target.title, agent: target.agent }

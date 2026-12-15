@@ -4,22 +4,22 @@ import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   line: {
-    gap: 8,
-    paddingHorizontal: 8,
-    flexDirection: 'row'
+    flexDirection: 'row',
+    minHeight: 20
   },
   number: {
+    color: '#4f586b',
+    fontFamily: MONO_FONT,
     fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'right',
-    color: COLORS.dim,
-    fontFamily: MONO_FONT
+    lineHeight: 20,
+    paddingRight: 8,
+    textAlign: 'right'
   },
   text: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
     color: COLORS.text,
-    fontFamily: MONO_FONT
+    flex: 1,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    lineHeight: 20
   }
 });

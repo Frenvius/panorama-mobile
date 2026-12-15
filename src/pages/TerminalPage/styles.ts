@@ -2,8 +2,17 @@ import { StyleSheet } from 'react-native';
 
 export default StyleSheet.create({
   headerRight: {
-    gap: 16,
+    alignItems: 'center',
     flexDirection: 'row',
-    alignItems: 'center'
+    gap: 16
+  },
+  chipStripScroll: {
+    flexGrow: 0,
+    flexShrink: 0
+  },
+  chipStrip: {
+    gap: 8,
+    paddingBottom: 12,
+    paddingHorizontal: 16
   }
 });

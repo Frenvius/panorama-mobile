@@ -38,7 +38,7 @@ const MarkdownTable = ({ table }: MarkdownTableProps) => {
   );
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView horizontal style={styles.scroll} showsHorizontalScrollIndicator={false}>
       <View style={styles.table}>
         {renderRow(table.header, 0)}
         {table.rows.map((row, i) => renderRow(row, i + 1))}

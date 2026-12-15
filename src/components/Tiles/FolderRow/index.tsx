@@ -9,21 +9,23 @@ import styles from './styles';
 
 interface FolderRowProps {
   path: string;
+  last?: boolean;
   selected: boolean;
   onSelect: (path: string) => void;
 }
 
-const FolderRow = ({ path, selected, onSelect }: FolderRowProps) => {
+const FolderRow = ({ path, last = false, selected, onSelect }: FolderRowProps) => {
   const { name, parent } = folderLabel(path);
+  const handlePress = () => onSelect(path);
 
   return (
     <Pressable
-      onPress={() => onSelect(path)}
+      onPress={handlePress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      style={({ pressed }) => [styles.row, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, last && styles.rowLast, pressed && styles.pressed]}
     >
-      <Feather name="folder" size={16} color={selected ? COLORS.accent : COLORS.dim} />
+      <Feather name="folder" size={20} color={selected ? COLORS.accent : COLORS.dim} />
       <View style={styles.text}>
         <Text style={styles.name} numberOfLines={1}>
           {name}

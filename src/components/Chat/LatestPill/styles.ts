@@ -4,19 +4,23 @@ import { COLORS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   pill: {
-    position: 'absolute',
-    bottom: 16,
-    alignSelf: 'center',
-    gap: 8,
-    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderRadius: 24,
-    borderColor: COLORS.border,
+    alignSelf: 'center',
     backgroundColor: COLORS.raised,
-    elevation: 4
+    borderColor: COLORS.line,
+    borderRadius: 24,
+    borderWidth: 1,
+    bottom: 16,
+    elevation: 6,
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    position: 'absolute',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6
   },
   waiting: {
     borderColor: COLORS.warn
@@ -25,8 +29,8 @@ export default StyleSheet.create({
     opacity: 0.7
   },
   label: {
-    fontSize: 13,
-    color: COLORS.strong
+    color: COLORS.strong,
+    fontSize: 13
   },
   waitingLabel: {
     color: COLORS.warn

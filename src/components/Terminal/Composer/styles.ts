@@ -1,46 +1,66 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   wrapper: {
+    flexShrink: 0,
+    backgroundColor: COLORS.raised,
+    borderColor: COLORS.border,
+    borderRadius: 28,
     borderWidth: 1,
     marginBottom: 8,
-    borderRadius: 22,
-    overflow: 'hidden',
     marginHorizontal: 12,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.raised
+    overflow: 'hidden'
   },
   row: {
-    gap: 8,
-    padding: 4,
+    alignItems: 'flex-end',
     flexDirection: 'row',
-    alignItems: 'flex-end'
+    gap: 8,
+    padding: 6
+  },
+  prefix: {
+    color: COLORS.ok,
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+    lineHeight: 36,
+    paddingHorizontal: 8
   },
   input: {
+    color: COLORS.strong,
     flex: 1,
     fontSize: 15,
-    minHeight: 36,
     maxHeight: 128,
-    paddingVertical: 6,
+    minHeight: 36,
     paddingHorizontal: 4,
-    color: COLORS.strong
+    paddingVertical: 6
+  },
+  inputMono: {
+    fontFamily: FONTS.mono,
+    fontSize: 14
   },
   circle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
     alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
+    height: 36,
     justifyContent: 'center',
-    backgroundColor: COLORS.surface
+    width: 36
+  },
+  circleAdd: {
+    backgroundColor: COLORS.raised,
+    borderColor: COLORS.border,
+    borderWidth: 1
   },
   send: {
-    backgroundColor: COLORS.accent
+    backgroundColor: COLORS.strong
+  },
+  stop: {
+    backgroundColor: COLORS.delBg
   },
   primary: {
-    width: 36,
-    height: 36
+    height: 36,
+    width: 36
   },
   layer: {
     ...StyleSheet.absoluteFill

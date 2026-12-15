@@ -1,83 +1,132 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   row: {
-    gap: 2,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 8
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: 'flex-start',
+    flexDirection: 'row'
+  },
+  rowCardFirst: {
+    backgroundColor: COLORS.raised,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: COLORS.line
+  },
+  rowCardMiddle: {
+    backgroundColor: COLORS.raised,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: COLORS.line
+  },
+  rowCardLast: {
+    backgroundColor: COLORS.raised,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: COLORS.line
+  },
+  rowCardAlone: {
+    backgroundColor: COLORS.raised,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.line
   },
   pressed: {
-    backgroundColor: COLORS.raised
+    opacity: 0.75
+  },
+  ring: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2.5,
+    marginTop: 2,
+    flexShrink: 0
+  },
+  content: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3
   },
   header: {
     gap: 8,
     alignItems: 'center',
     flexDirection: 'row'
   },
-  ring: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5
-  },
   title: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '400',
-    letterSpacing: 0.1,
-    color: COLORS.text
-  },
-  titleUnread: {
+    fontSize: 14,
     fontWeight: '600',
-    color: COLORS.strong
+    color: COLORS.strong,
+    fontFamily: FONTS.uiSemibold
   },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: COLORS.accent
-  },
-  exited: {
+  titleDim: {
     color: COLORS.dim
   },
-  status: {
-    fontSize: 12,
+  titleUnread: {
+    color: COLORS.strong
+  },
+  exited: {
+    color: COLORS.dim,
     fontWeight: '400'
+  },
+  badge: {
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    fontSize: 11,
+    fontWeight: '600',
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   age: {
     fontSize: 12,
-    color: COLORS.dim
+    color: COLORS.dim,
+    flexShrink: 0
+  },
+  unreadDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.accent,
+    flexShrink: 0
   },
   subtitleRow: {
     gap: 6,
-    paddingLeft: 16,
     alignItems: 'center',
     flexDirection: 'row'
   },
   subtitle: {
     flex: 1,
-    fontSize: 13,
-    color: COLORS.dim
+    fontSize: 12,
+    color: COLORS.dim,
+    fontFamily: FONTS.mono
   },
   detail: {
-    fontSize: 12,
-    opacity: 0.7,
-    paddingLeft: 16,
-    color: COLORS.dim
+    fontSize: 13,
+    color: COLORS.text
   },
   context: {
     fontSize: 11,
-    paddingLeft: 16,
     color: COLORS.faint
   },
   rowDimmed: {
     opacity: 0.5
   },
   canvasIcon: {
-    marginRight: 2
+    marginRight: 2,
+    marginTop: 2
   },
   driftedChip: {
     fontSize: 10,

@@ -6,7 +6,11 @@ import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 
-import pageStyles from '~/styles/page.styles';
+import AppHeader from '~/components/commons/AppHeader';
+import ListGroup from '~/components/commons/ListGroup';
+import PillButton from '~/components/commons/PillButton';
+import SectionLabel from '~/components/commons/SectionLabel';
+import SheetSurface from '~/components/commons/SheetSurface';
 import { COLORS } from '~/usecase/util/constants';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import FolderRow from '~/components/Tiles/FolderRow';
@@ -15,6 +19,7 @@ import { useCaps } from '~/usecase/hooks/useCaps';
 import { useOpenTile } from '~/usecase/hooks/useOpenTile';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useConversations } from '~/usecase/hooks/useConversations';
+import { useHosts } from '~/usecase/context/HostsContext';
 import ConversationSheet from '~/components/Chat/ConversationSheet';
 import { tileFolders, folderLabel, matchFolders, terminalParams } from '~/usecase/converter/tile.converter';
 
@@ -22,21 +27,24 @@ import styles from './styles';
 
 type NewTileParams = { host: string };
 
-const KINDS = [
-  { label: 'Shell', icon: 'terminal', agent: null },
-  { label: 'Claude', icon: 'message-square', agent: 'claude' },
-  { label: 'Codex', icon: 'code', agent: 'codex' }
-] as const;
+type KindDef = { label: string; agent: ConversationAgent | null; swatchColor: string; swatchText?: string };
 
-const CHAT_KINDS = [
-  { label: 'Claude', icon: 'message-square', agent: 'claude' },
-  { label: 'Codex', icon: 'code', agent: 'codex' }
-] as const;
+const KINDS: KindDef[] = [
+  { label: 'Claude', agent: 'claude', swatchColor: '#d97757' },
+  { label: 'Codex', agent: 'codex', swatchColor: COLORS.strong },
+  { label: 'Shell', agent: null, swatchColor: COLORS.addBg, swatchText: '$_' }
+];
+
+const CHAT_KINDS: KindDef[] = [
+  { label: 'Claude', agent: 'claude', swatchColor: '#d97757' },
+  { label: 'Codex', agent: 'codex', swatchColor: COLORS.strong }
+];
 
 const NewTilePage = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { host } = useLocalSearchParams<NewTileParams>();
+  const { hosts } = useHosts();
   const { client, status } = useHostClient(host);
   const caps = useCaps(host);
   const { tiles } = useTiles(client, status);
@@ -56,6 +64,8 @@ const NewTilePage = () => {
   const conversations = useConversations(client, cwd && agent ? { cwd, agent } : null);
   const visibleFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
   const kindLabel = KINDS.find((kind) => kind.agent === terminalAgent)?.label ?? 'Shell';
+  const hostObj = hosts.find((h) => h.id === host);
+  const hostName = hostObj?.displayName || hostObj?.name || '';
   const primaryLabel = cwd
     ? isChat
       ? `Open chat in ${folderLabel(cwd).name}`
@@ -103,28 +113,33 @@ const NewTilePage = () => {
 
   const showTerminalMode = () => setChatMode(false);
 
-  const selectKind = (agent: ConversationAgent | null) => {
-    if (isChat) setChatAgent(agent ?? 'claude');
-    else setTerminalAgent(agent);
+  const selectKind = (kindAgent: ConversationAgent | null) => {
+    if (isChat) setChatAgent(kindAgent ?? 'claude');
+    else setTerminalAgent(kindAgent);
   };
 
+  const clearFolder = () => typeFolder('');
+
   return (
-    <View style={pageStyles.screen}>
-      <Stack.Screen options={{ title: isChat ? 'New chat' : 'New terminal' }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.kinds} accessibilityRole="radiogroup">
-          {(isChat ? CHAT_KINDS : KINDS).map((kind) => (
-            <KindOption
-              key={kind.label}
-              icon={kind.icon}
-              label={kind.label}
-              selected={agent === kind.agent}
-              onPress={() => selectKind(kind.agent)}
-            />
-          ))}
-        </View>
-        <View style={styles.section}>
-          <Text style={styles.label}>Folder</Text>
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title="New tile" subtitle={hostName} />
+      <SheetSurface>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <SectionLabel label="Open" />
+          <View style={styles.kinds} accessibilityRole="radiogroup">
+            {(isChat ? CHAT_KINDS : KINDS).map((kind) => (
+              <KindOption
+                key={kind.label}
+                label={kind.label}
+                swatchColor={kind.swatchColor}
+                swatchText={kind.swatchText}
+                selected={agent === kind.agent}
+                onPress={() => selectKind(kind.agent)}
+              />
+            ))}
+          </View>
+          <SectionLabel label="Folder" />
           <View style={styles.search}>
             <Feather name="search" size={16} color={COLORS.dim} />
             <TextInput
@@ -137,54 +152,52 @@ const NewTilePage = () => {
               placeholder={cwd || 'Search or type a path'}
             />
             {folder.length > 0 && (
-              <Pressable hitSlop={8} onPress={() => typeFolder('')} accessibilityLabel="Clear folder">
+              <Pressable hitSlop={8} onPress={clearFolder} accessibilityLabel="Clear folder">
                 <Feather name="x" size={16} color={COLORS.dim} />
               </Pressable>
             )}
           </View>
-        </View>
-        <View style={styles.section} accessibilityRole="radiogroup">
-          {folders.length > 0 && <Text style={styles.label}>Recent</Text>}
-          {visibleFolders.map((path) => (
-            <FolderRow key={path} path={path} selected={path === cwd} onSelect={pickFolder} />
-          ))}
+          {visibleFolders.length > 0 && (
+            <ListGroup>
+              {visibleFolders.map((path, idx) => (
+                <FolderRow
+                  key={path}
+                  path={path}
+                  selected={path === cwd}
+                  last={idx === visibleFolders.length - 1}
+                  onSelect={pickFolder}
+                />
+              ))}
+            </ListGroup>
+          )}
           {folders.length > 0 && visibleFolders.length === 0 && (
             <Text style={styles.empty}>No recent folder matches. Open uses the path as typed.</Text>
           )}
-        </View>
-      </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        {error && <Text style={styles.error}>{error}</Text>}
-        <Pressable
-          onPress={submit}
-          disabled={opening || !cwd}
-          style={[pageStyles.button, styles.submit, (opening || !cwd) && styles.disabled]}
-        >
-          {opening ? (
-            <ActivityIndicator color={COLORS.window} />
-          ) : (
-            <Text style={pageStyles.buttonLabel} numberOfLines={1}>{primaryLabel}</Text>
+        </ScrollView>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+          {error && <Text style={styles.error}>{error}</Text>}
+          <PillButton
+            variant={cwd ? 'white' : 'ghost'}
+            label={primaryLabel}
+            loading={opening}
+            disabled={opening || !cwd}
+            onPress={submit}
+          />
+          {canContinue && (
+            <PillButton
+              variant="ghost"
+              label="Continue a conversation"
+              disabled={opening}
+              onPress={openConversations}
+            />
           )}
-        </Pressable>
-        {canContinue && (
-          <Pressable
-            disabled={opening}
-            accessibilityRole="button"
-            onPress={openConversations}
-            accessibilityLabel="Continue a conversation"
-            style={[styles.secondary, opening && styles.disabled]}
-          >
-            <Text style={styles.secondaryLabel} numberOfLines={1}>
-              Continue a conversation
-            </Text>
-          </Pressable>
-        )}
-        {chatSupported && (
-          <Pressable hitSlop={8} onPress={isChat ? showTerminalMode : showChatMode} accessibilityRole="button" style={styles.toggle}>
-            <Text style={styles.toggleLabel}>{isChat ? 'Open a terminal instead' : 'Open a chat instead'}</Text>
-          </Pressable>
-        )}
-      </View>
+          {chatSupported && (
+            <Pressable hitSlop={8} onPress={isChat ? showTerminalMode : showChatMode} accessibilityRole="button" style={styles.toggle}>
+              <Text style={styles.toggleLabel}>{isChat ? 'Open a terminal instead' : 'Open a chat instead'}</Text>
+            </Pressable>
+          )}
+        </View>
+      </SheetSurface>
       <ConversationSheet
         visible={conversationsOpen}
         loading={conversations.loading}

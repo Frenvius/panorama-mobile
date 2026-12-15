@@ -3,6 +3,10 @@ import { StyleSheet } from 'react-native';
 import { COLORS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 0
+  },
   strip: {
     gap: 8,
     paddingTop: 8,

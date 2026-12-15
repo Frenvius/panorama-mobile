@@ -4,7 +4,8 @@ import { COLORS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   chat: {
-    flex: 1
+    flex: 1,
+    minHeight: 0
   },
   list: {
     gap: 16,

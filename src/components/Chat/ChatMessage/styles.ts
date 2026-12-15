@@ -15,17 +15,21 @@ export default StyleSheet.create({
     padding: 8
   },
   user: {
-    maxWidth: '88%',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
     alignSelf: 'flex-end',
-    borderRadius: 16,
+    backgroundColor: COLORS.bubble,
     borderBottomRightRadius: 4,
-    backgroundColor: COLORS.raised
+    borderRadius: 18,
+    maxWidth: '82%',
+    paddingHorizontal: 14,
+    paddingVertical: 10
   },
   prose: {
+    color: COLORS.text,
     fontSize: 15,
-    lineHeight: 22,
-    color: COLORS.strong
+    lineHeight: 22
+  },
+  userProse: {
+    color: COLORS.strong,
+    lineHeight: 20
   }
 });

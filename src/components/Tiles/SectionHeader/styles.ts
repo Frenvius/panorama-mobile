@@ -6,8 +6,8 @@ export default StyleSheet.create({
   container: {
     paddingTop: 16,
     paddingBottom: 4,
-    paddingHorizontal: 8,
-    backgroundColor: COLORS.window
+    paddingHorizontal: 0,
+    backgroundColor: COLORS.surface
   },
   title: {
     fontSize: 12,

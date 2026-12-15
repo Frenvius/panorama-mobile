@@ -1,23 +1,24 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, FONTS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   container: {
     gap: 8,
-    height: 40,
-    marginTop: 8,
-    borderRadius: 8,
-    marginHorizontal: 16,
-    paddingHorizontal: 16,
+    height: 44,
+    borderRadius: 22,
+    paddingHorizontal: 14,
     alignItems: 'center',
     flexDirection: 'row',
-    backgroundColor: COLORS.surface
+    backgroundColor: COLORS.raised,
+    borderColor: COLORS.line,
+    borderWidth: 1
   },
   input: {
     flex: 1,
     padding: 0,
-    fontSize: 14,
-    color: COLORS.text
+    fontSize: 15,
+    color: COLORS.strong,
+    fontFamily: FONTS.ui
   }
 });

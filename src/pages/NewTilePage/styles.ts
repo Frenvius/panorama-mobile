@@ -3,91 +3,57 @@ import { StyleSheet } from 'react-native';
 import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.window
+  },
   content: {
-    gap: 24,
+    gap: 12,
     padding: 16
   },
   kinds: {
-    gap: 4,
-    padding: 4,
-    borderWidth: 1,
-    borderRadius: 8,
     flexDirection: 'row',
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface
-  },
-  section: {
     gap: 8
   },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.dim,
-    textTransform: 'uppercase'
-  },
   search: {
-    gap: 8,
-    height: 48,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 16,
     alignItems: 'center',
-    flexDirection: 'row',
+    backgroundColor: COLORS.raised,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.surface
+    borderRadius: 22,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    height: 44,
+    paddingHorizontal: 14
   },
   input: {
-    flex: 1,
-    fontSize: 14,
     color: COLORS.strong,
-    fontFamily: MONO_FONT
+    flex: 1,
+    fontFamily: MONO_FONT,
+    fontSize: 14
   },
   empty: {
+    color: COLORS.dim,
     fontSize: 13,
-    lineHeight: 20,
-    color: COLORS.dim
+    lineHeight: 20
   },
   footer: {
-    gap: 8,
-    paddingTop: 16,
-    paddingHorizontal: 16,
+    borderTopColor: COLORS.border,
     borderTopWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.window
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 12
   },
   error: {
-    fontSize: 13,
-    color: COLORS.error
-  },
-  submit: {
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  secondary: {
-    height: 48,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface
-  },
-  secondaryLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.text
-  },
-  disabled: {
-    opacity: 0.5
+    color: COLORS.error,
+    fontSize: 13
   },
   toggle: {
-    paddingVertical: 8,
-    alignItems: 'center'
+    alignItems: 'center',
+    paddingVertical: 8
   },
   toggleLabel: {
-    fontSize: 13,
-    color: COLORS.dim
+    color: COLORS.dim,
+    fontSize: 13
   }
 });

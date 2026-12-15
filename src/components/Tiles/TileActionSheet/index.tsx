@@ -1,14 +1,12 @@
-import type { IconName } from '~/components/commons/IconButton';
 import type { RemoteTile } from '~/domain/interfaces/tile.interface';
 
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Text, View, Modal, Animated, Pressable, TextInput } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text, View, Pressable, TextInput } from 'react-native';
 
-import ScalePress from '~/components/commons/ScalePress';
+import BottomSheet from '~/components/commons/BottomSheet';
 import { COLORS } from '~/usecase/util/constants';
-import { tileLabel } from '~/usecase/converter/tile.converter';
+import { tileLabel, tileSubtitle, tileDotColor } from '~/usecase/converter/tile.converter';
 
 import styles from './styles';
 
@@ -28,16 +26,25 @@ interface TileActionSheetProps {
   onToggleRead: (tile: RemoteTile) => void;
 }
 
-const HIDDEN_OFFSET = 320;
-const EXIT_MS = 180;
-
-const TileActionSheet = ({ tile, pinned, unread, onClose, onTogglePin, onToggleRead, canRename, canClose, canMute, muted, onRename, onCloseTile, onMute }: TileActionSheetProps) => {
-  const insets = useSafeAreaInsets();
+const TileActionSheet = ({
+  tile,
+  pinned,
+  unread,
+  onClose,
+  onTogglePin,
+  onToggleRead,
+  canRename,
+  canClose,
+  canMute,
+  muted,
+  onRename,
+  onCloseTile,
+  onMute
+}: TileActionSheetProps) => {
   const [renaming, setRenaming] = React.useState(false);
   const [confirmingClose, setConfirmingClose] = React.useState(false);
   const [title, setTitle] = React.useState('');
   const [activeTile, setActiveTile] = React.useState<RemoteTile | null>(tile);
-  const progress = React.useRef(new Animated.Value(0)).current;
 
   React.useEffect(() => {
     if (!tile) return;
@@ -45,138 +52,140 @@ const TileActionSheet = ({ tile, pinned, unread, onClose, onTogglePin, onToggleR
     setRenaming(false);
     setConfirmingClose(false);
     setTitle(tile.title ?? '');
-    Animated.spring(progress, { toValue: 1, speed: 16, bounciness: 4, useNativeDriver: true }).start();
-  }, [tile, progress]);
-
-  const dismiss = (after?: () => void) => {
-    Animated.timing(progress, { toValue: 0, duration: EXIT_MS, useNativeDriver: true }).start(() => {
-      setActiveTile(null);
-      onClose();
-      after?.();
-    });
-  };
-
-  const close = () => dismiss();
+  }, [tile]);
 
   const handleTogglePin = () => {
     if (!activeTile) return;
-    const target = activeTile;
-    dismiss(() => onTogglePin(target));
+    onTogglePin(activeTile);
+    onClose();
   };
 
   const handleToggleRead = () => {
     if (!activeTile) return;
-    const target = activeTile;
-    dismiss(() => onToggleRead(target));
+    onToggleRead(activeTile);
+    onClose();
   };
 
   const saveTitle = () => {
     if (!activeTile) return;
-    const target = activeTile;
-    dismiss(() => onRename(target, title));
+    onRename(activeTile, title);
+    onClose();
   };
 
-  const askClose = () => setConfirmingClose(true);
-  const cancelClose = () => setConfirmingClose(false);
   const startRename = () => setRenaming(true);
   const cancelRename = () => setRenaming(false);
+  const askClose = () => setConfirmingClose(true);
+  const cancelClose = () => setConfirmingClose(false);
 
   const closeTile = () => {
     if (!activeTile) return;
-    const target = activeTile;
-    dismiss(() => onCloseTile(target));
+    onCloseTile(activeTile);
+    onClose();
   };
 
   const toggleMute = () => {
     if (!activeTile || muted === null) return;
-    const target = activeTile;
-    dismiss(() => onMute(target, !muted));
+    onMute(activeTile, !muted);
+    onClose();
   };
 
-  const renderBody = () => {
-    if (renaming && canRename) {
-      return <>
-        <TextInput accessibilityLabel="Tile title" style={styles.input} value={title} onChangeText={setTitle} maxLength={120} autoFocus onSubmitEditing={saveTitle} />
-        <Pressable accessibilityRole="button" onPress={saveTitle} style={styles.actionRow}><Text style={styles.actionLabel}>Save</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={cancelRename} style={styles.actionRow}><Text style={styles.actionLabel}>Cancel</Text></Pressable>
-      </>;
-    }
-    if (confirmingClose) {
-      return <>
-        <Text style={styles.message}>
-          {activeTile?.kind === 'terminal' ? 'Close this tile? This ends the terminal session.' : 'Close this tile?'}
-        </Text>
-        <Pressable
-          onPress={closeTile}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.actionRow, styles.dangerRow, pressed && styles.dangerPressed]}
-        >
-          <Feather name="x-circle" size={18} color={COLORS.error} />
-          <Text style={[styles.actionLabel, styles.dangerLabel]}>Close tile</Text>
-        </Pressable>
-        <Pressable
-          onPress={cancelClose}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.actionRow, pressed && styles.actionPressed]}
-        >
-          <Feather name="corner-up-left" size={18} color={COLORS.text} />
-          <Text style={styles.actionLabel}>Cancel</Text>
-        </Pressable>
-      </>;
-    }
-    return actions.map((action) => (
-      <Pressable
-        key={action.label}
-        onPress={action.onPress}
-        accessibilityRole="button"
-        accessibilityLabel={action.label}
-        style={({ pressed }) => [styles.actionRow, pressed && styles.actionPressed]}
-      >
-        <Feather name={action.icon} size={18} color={action.active ? COLORS.accent : COLORS.text} />
-        <Text style={styles.actionLabel}>{action.label}</Text>
-      </Pressable>
-    ));
-  };
-
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [HIDDEN_OFFSET, 0] });
-
-  const actions: { icon: IconName; label: string; active: boolean; onPress: () => void }[] = [
-    { icon: 'bookmark', label: pinned ? 'Unpin' : 'Pin', active: pinned, onPress: handleTogglePin },
-    {
-      icon: unread ? 'check-circle' : 'circle',
-      label: unread ? 'Mark read' : 'Mark unread',
-      active: unread,
-      onPress: handleToggleRead
-    }
-  ];
-
-  if (canRename) actions.push({ icon: 'edit-2', label: 'Rename', active: false, onPress: startRename });
-  if (canClose) actions.push({ icon: 'x-circle', label: 'Close tile', active: false, onPress: askClose });
-  if (canMute && muted !== null) actions.push({ icon: muted ? 'bell' : 'bell-off', label: muted ? 'Unmute notifications' : 'Mute notifications', active: muted, onPress: toggleMute });
+  const ringColor = activeTile ? tileDotColor(activeTile) : COLORS.faint;
+  const subtitle = activeTile ? tileSubtitle(activeTile) : '';
 
   return (
-    <Modal visible={Boolean(activeTile)} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
-      <View style={styles.root}>
-        <Animated.View style={[styles.backdrop, { opacity: progress }]}>
-          <Pressable style={styles.fill} onPress={close} accessibilityLabel="Close" />
-        </Animated.View>
-        <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 16, transform: [{ translateY }] }]}>
-          <View style={styles.handle} />
-          <View style={styles.header}>
-            <ScalePress label="Close" onPress={close} style={styles.closeButton}>
-              <Feather name="x" size={20} color={COLORS.text} />
-            </ScalePress>
-            <Text style={styles.title} numberOfLines={1}>
-              {activeTile ? tileLabel(activeTile) : ''}
-            </Text>
-            <View style={styles.closeSpacer} />
-          </View>
-          <View style={styles.actions}>
-            {renderBody()}
-          </View>
-        </Animated.View>
+    <BottomSheet visible={Boolean(activeTile)} onClose={onClose}>
+      <View style={styles.tileHeader}>
+        <View style={[styles.ring, { borderColor: ringColor }]} />
+        <View style={styles.tileInfo}>
+          <Text style={styles.tileTitle} numberOfLines={1}>
+            {activeTile ? tileLabel(activeTile) : ''}
+          </Text>
+          {subtitle.length > 0 && (
+            <Text style={styles.tileSubtitle} numberOfLines={1}>{subtitle}</Text>
+          )}
+        </View>
       </View>
-    </Modal>
+
+      {renaming ? (
+        <>
+          <TextInput
+            accessibilityLabel="Tile title"
+            style={styles.input}
+            value={title}
+            onChangeText={setTitle}
+            maxLength={120}
+            autoFocus
+            onSubmitEditing={saveTitle}
+            placeholderTextColor={COLORS.dim}
+            placeholder="Tile title"
+          />
+          <View style={styles.closeCardActions}>
+            <Pressable onPress={cancelRename} style={styles.cancelBtn}>
+              <Text style={styles.cancelLabel}>Cancel</Text>
+            </Pressable>
+            <Pressable onPress={saveTitle} style={styles.closeBtn}>
+              <Text style={styles.closeLabel}>Save</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={styles.grid}>
+            <Pressable onPress={handleTogglePin} style={styles.gridButton} accessibilityRole="button" accessibilityLabel={pinned ? 'Unpin' : 'Pin'}>
+              <Feather name="bookmark" size={22} color={pinned ? COLORS.accent : COLORS.strong} />
+              <Text style={styles.gridLabel}>{pinned ? 'Unpin' : 'Pin'}</Text>
+            </Pressable>
+            <Pressable onPress={handleToggleRead} style={styles.gridButton} accessibilityRole="button" accessibilityLabel={unread ? 'Mark read' : 'Mark unread'}>
+              <Feather name={unread ? 'check-circle' : 'circle'} size={22} color={unread ? COLORS.accent : COLORS.strong} />
+              <Text style={styles.gridLabel}>{unread ? 'Mark read' : 'Mark unread'}</Text>
+            </Pressable>
+            {canRename && (
+              <Pressable onPress={startRename} style={styles.gridButton} accessibilityRole="button" accessibilityLabel="Rename">
+                <Feather name="edit-2" size={22} color={COLORS.strong} />
+                <Text style={styles.gridLabel}>Rename</Text>
+              </Pressable>
+            )}
+            {canMute && muted !== null && (
+              <Pressable onPress={toggleMute} style={styles.gridButton} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute' : 'Mute'}>
+                <Feather name={muted ? 'bell' : 'bell-off'} size={22} color={COLORS.strong} />
+                <Text style={styles.gridLabel}>{muted ? 'Unmute' : 'Mute'}</Text>
+              </Pressable>
+            )}
+          </View>
+
+          {canClose && (
+            <View style={styles.closeCard}>
+              <View style={styles.closeCardHeader}>
+                <Feather name="x" size={22} color={COLORS.error} />
+                <Text style={styles.closeCardTitle}>Close this tile?</Text>
+              </View>
+              {activeTile?.kind === 'terminal' && (
+                <Text style={styles.closeCardBody}>This ends the terminal session.</Text>
+              )}
+              {confirmingClose ? (
+                <View style={styles.closeCardActions}>
+                  <Pressable onPress={cancelClose} style={styles.cancelBtn}>
+                    <Text style={styles.cancelLabel}>Cancel</Text>
+                  </Pressable>
+                  <Pressable onPress={closeTile} style={styles.closeBtn}>
+                    <Text style={styles.closeLabel}>Close tile</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View style={styles.closeCardActions}>
+                  <Pressable onPress={onClose} style={styles.cancelBtn}>
+                    <Text style={styles.cancelLabel}>Cancel</Text>
+                  </Pressable>
+                  <Pressable onPress={askClose} style={styles.closeBtn}>
+                    <Text style={styles.closeLabel}>Close tile</Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          )}
+        </>
+      )}
+    </BottomSheet>
   );
 };
 

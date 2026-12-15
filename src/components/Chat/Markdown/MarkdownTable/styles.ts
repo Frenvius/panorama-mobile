@@ -3,6 +3,10 @@ import { StyleSheet } from 'react-native';
 import { COLORS } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 0
+  },
   table: {
     borderWidth: 1,
     borderRadius: 8,

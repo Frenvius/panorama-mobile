@@ -3,29 +3,59 @@ import { StyleSheet } from 'react-native';
 import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
-  line: {
-    fontSize: 12,
-    lineHeight: 18,
-    paddingHorizontal: 8,
-    fontFamily: MONO_FONT
+  row: {
+    flexDirection: 'row',
+    minHeight: 20
   },
-  context: {
+  gutterNum: {
+    color: '#4f586b',
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    lineHeight: 20,
+    paddingRight: 8,
+    textAlign: 'right',
+    width: 34
+  },
+  sign: {
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    lineHeight: 20,
+    width: 14
+  },
+  content: {
+    flex: 1,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    lineHeight: 20
+  },
+  contextBg: {
+    backgroundColor: 'transparent'
+  },
+  contextText: {
     color: COLORS.text
   },
-  add: {
-    color: COLORS.ok,
+  addBg: {
     backgroundColor: COLORS.addBg
   },
-  del: {
-    color: COLORS.error,
+  addText: {
+    color: '#9fe0a8'
+  },
+  delBg: {
     backgroundColor: COLORS.delBg
   },
-  hunk: {
-    marginTop: 8,
-    color: COLORS.accent,
-    backgroundColor: COLORS.surface
+  delText: {
+    color: '#ff9b9b'
   },
-  meta: {
+  hunkBg: {
+    backgroundColor: '#16213a'
+  },
+  hunkText: {
+    color: '#8ab8ff'
+  },
+  metaBg: {
+    backgroundColor: 'transparent'
+  },
+  metaText: {
     color: COLORS.dim
   }
 });

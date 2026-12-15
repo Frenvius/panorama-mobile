@@ -4,86 +4,72 @@ import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   section: {
-    gap: 8
+    gap: 12
   },
-  title: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.dim,
-    textTransform: 'uppercase'
-  },
-  card: {
-    gap: 8,
-    padding: 16,
-    borderWidth: 1,
-    borderRadius: 8,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface
+  cardPad: {
+    gap: 10,
+    padding: 14
   },
   statusRow: {
-    gap: 8,
     alignItems: 'center',
-    flexDirection: 'row'
+    flexDirection: 'row',
+    gap: 10
+  },
+  halo: {
+    alignItems: 'center',
+    borderRadius: 7,
+    height: 14,
+    justifyContent: 'center',
+    width: 14
   },
   dot: {
-    width: 8,
+    borderRadius: 4,
     height: 8,
-    borderRadius: 4
+    width: 8
   },
   summary: {
+    color: COLORS.strong,
     flex: 1,
-    fontSize: 14,
-    color: COLORS.strong
+    fontSize: 14
   },
-  lastLine: {
-    fontSize: 12,
+  summaryMono: {
+    fontFamily: MONO_FONT,
+    fontSize: 13
+  },
+  outputBox: {
+    backgroundColor: COLORS.window,
+    borderRadius: 10,
+    padding: 8,
+    paddingHorizontal: 10
+  },
+  outputText: {
     color: COLORS.dim,
-    fontFamily: MONO_FONT
-  },
-  actions: {
-    gap: 24,
-    flexDirection: 'row',
-    justifyContent: 'flex-end'
-  },
-  action: {
-    paddingVertical: 4
-  },
-  actionLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.accent
-  },
-  stopLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.error
-  },
-  command: {
-    gap: 16,
-    padding: 16,
-    alignItems: 'center',
-    flexDirection: 'row',
-    borderRadius: 8,
-    backgroundColor: COLORS.surface
-  },
-  pressed: {
-    backgroundColor: COLORS.raised
-  },
-  disabled: {
-    opacity: 0.4
-  },
-  play: {
+    fontFamily: MONO_FONT,
     fontSize: 12,
-    color: COLORS.ok
+    lineHeight: 17
+  },
+  outputFailed: {
+    color: '#ff8a8a'
+  },
+  pillRow: {
+    flexDirection: 'row',
+    gap: 8
+  },
+  pillFlex: {
+    flex: 1
   },
   commandLabel: {
-    flex: 1,
-    fontSize: 14,
     color: COLORS.text,
-    fontFamily: MONO_FONT
+    flex: 1,
+    fontFamily: MONO_FONT,
+    fontSize: 13
+  },
+  disabled: {
+    opacity: 0.5
   },
   empty: {
+    color: COLORS.dim,
     fontSize: 13,
-    color: COLORS.dim
+    paddingHorizontal: 4
   }
 });

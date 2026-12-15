@@ -1,20 +1,19 @@
 import type { TileKind } from '~/domain/interfaces/tile.interface';
 import type { TermView } from '~/domain/interfaces/frame.interface';
-import type { ToolbarAction } from '~/components/Terminal/TileToolbar';
 
 import React from 'react';
-import { View, Text, TextInput, Keyboard, Alert } from 'react-native';
+import { View, Text, TextInput, Keyboard, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 
 import pageStyles from '~/styles/page.styles';
+import AppHeader from '~/components/commons/AppHeader';
+import Chip from '~/components/commons/Chip';
 import KeyBar from '~/components/Terminal/KeyBar';
 import { useCaps } from '~/usecase/hooks/useCaps';
 import { fetchChatImage } from '~/usecase/service/chatImage';
 import { ChatImageProvider } from '~/usecase/context/ChatImageContext';
-import IconButton from '~/components/commons/IconButton';
-import TileToolbar from '~/components/Terminal/TileToolbar';
-import AgentChat from '~/components/Chat/AgentChat';
 import AccountChip from '~/components/Chat/AccountChip';
 import Composer from '~/components/Terminal/Composer';
 import StatusDot from '~/components/commons/StatusDot';
@@ -23,6 +22,7 @@ import ContextRing from '~/components/Chat/ContextRing';
 import TerminalView from '~/components/Terminal/TerminalView';
 import QuickCommands from '~/components/Terminal/QuickCommands';
 import ConversationSheet from '~/components/Chat/ConversationSheet';
+import AgentChat from '~/components/Chat/AgentChat';
 import type { QuickCommand } from '~/domain/interfaces/prefs.interface';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import { useMarkTileRead } from '~/usecase/hooks/useTileState';
@@ -32,21 +32,26 @@ import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useAgentUsage } from '~/usecase/hooks/useAgentUsage';
 import { useAttachments } from '~/usecase/hooks/useAttachments';
 import { useConversations } from '~/usecase/hooks/useConversations';
-import { AGENT_KEYS, isChatAgent } from '~/usecase/util/constants';
-import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
+import { AGENT_KEYS, COLORS, isChatAgent } from '~/usecase/util/constants';
+import { ConnectionStatus } from '~/domain/enums/connection.enum';
+import { patchDraft } from '~/usecase/store/drafts';
+import { consumePendingPrompt } from '~/usecase/store/pendingPrompts';
 import { useForegroundTile } from '~/usecase/hooks/useForegroundTile';
 import { readText } from '~/adapter/clipboard';
 import { encodeTerminalKey } from '~/usecase/util/encodeTerminalKey';
 
 import styles from './styles';
 
-type TerminalParams = { host: string; tile: string; title: string; agent: string; kind?: TileKind };
+type TerminalParams = { host: string; tile: string; title: string; agent: string; kind?: TileKind; prompt?: string };
+
+const baseName = (path: string | null | undefined): string | null =>
+  path ? (path.split(/[\\/]/).filter(Boolean).pop() ?? null) : null;
 
 const TerminalPage = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const keyboardInset = useKeyboardInset();
-  const { host, tile, title, agent, kind = 'terminal' } = useLocalSearchParams<TerminalParams>();
+  const [composerVersion, setComposerVersion] = React.useState(0);
+  const { host, tile, title, agent, kind = 'terminal', prompt: initialPrompt } = useLocalSearchParams<TerminalParams>();
   const draftKey = `${host}:${tile}`;
   const { client, status } = useHostClient(host);
   const { tiles } = useTiles(client, status);
@@ -60,7 +65,6 @@ const TerminalPage = () => {
   const showChat = isChatTile || chatPicked;
   const [view, setView] = React.useState<TermView>(agent ? 'grid' : 'text');
   const [error, setError] = React.useState<string | null>(null);
-  const [toolbarOpen, setToolbarOpen] = React.useState(false);
   const [usageOpen, setUsageOpen] = React.useState(false);
   const [commandsOpen, setCommandsOpen] = React.useState(false);
   const [conversationsOpen, setConversationsOpen] = React.useState(false);
@@ -68,11 +72,11 @@ const TerminalPage = () => {
   const [modifiers, setModifiers] = React.useState({ ctrl: 0, alt: 0, shift: 0 });
   const modifierRef = React.useRef(modifiers);
   useMarkTileRead(host, tile, tiles);
-  const isClaude = !isChatTile && (agent || currentTile?.agent) === 'claude';
-  const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, upload } = useAttachments(client, tile, draftKey);
+  const agentIsClaude = (agent || currentTile?.agent) === 'claude';
+  const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, restore: restoreAttachments, upload } = useAttachments(client, tile, draftKey);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
   const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
-  const conversations = useConversations(isClaude ? client : null, isClaude ? { tileId: tile } : null);
+  const conversations = useConversations(agentIsClaude ? client : null, agentIsClaude ? { tileId: tile } : null);
   useForegroundTile(tile);
   const { has: hasCap } = useCaps(host);
   const hasChatImage = hasCap('chat.image');
@@ -80,6 +84,8 @@ const TerminalPage = () => {
     if (!hasChatImage || !client) return null;
     return (ref: string) => fetchChatImage(client, tile, ref);
   }, [hasChatImage, client, tile]);
+
+  const promptSent = React.useRef(false);
 
   const openConversations = React.useCallback(() => {
     conversations.load();
@@ -132,7 +138,7 @@ const TerminalPage = () => {
   const submit = React.useCallback(
     async (text: string): Promise<boolean> => {
       if (!client) return false;
-      if (isClaude && text.trim() === '/resume') {
+      if (agentIsClaude && text.trim() === '/resume') {
         openConversations();
         return true;
       }
@@ -151,7 +157,7 @@ const TerminalPage = () => {
         return false;
       }
     },
-    [client, tile, agent, isClaude, upload, clearAttachments, openConversations]
+    [client, tile, agent, agentIsClaude, upload, clearAttachments, openConversations]
   );
 
   const sendPrompt = async (text: string) => {
@@ -164,6 +170,31 @@ const TerminalPage = () => {
     }
   };
 
+  React.useEffect(() => {
+    if (promptSent.current || !chatAvailable || !client || status !== ConnectionStatus.Ready) return;
+    if (!chat.loaded || chat.status !== 'idle') return;
+    const attachments = consumePendingPrompt(tile);
+    if (!initialPrompt && !attachments) return;
+    promptSent.current = true;
+    router.setParams({ prompt: undefined });
+    const deliver = async () => {
+      try {
+        const paths = attachments ? await upload(attachments) : undefined;
+        await client.request('agent.send', { tileId: tile, text: initialPrompt ?? '', ...paths });
+        if (attachments) clearAttachments(attachments);
+        setError(null);
+      } catch (e) {
+        if (attachments) restoreAttachments(attachments);
+        if (initialPrompt) {
+          patchDraft(draftKey, { text: initialPrompt });
+          setComposerVersion((current) => current + 1);
+        }
+        setError(String(e));
+      }
+    };
+    void deliver();
+  }, [initialPrompt, chatAvailable, client, status, chat.loaded, chat.status, tile, draftKey, router, upload, clearAttachments, restoreAttachments]);
+
   const interrupt = () => sendKey(AGENT_KEYS.interrupt);
   const agentStop = React.useCallback(() => {
     client?.request('agent.stop', { tileId: tile }).catch((e: unknown) => setError(String(e)));
@@ -175,60 +206,110 @@ const TerminalPage = () => {
   const openGit = () => router.push({ pathname: '/git', params: { host, tile, title } });
   const openFiles = () => router.push({ pathname: '/files', params: { host, tile, title } });
 
-  const toggleToolbar = () => setToolbarOpen((current) => !current);
   const openUsage = () => {
     usage.refresh();
     setUsageOpen(true);
   };
   const closeUsage = () => setUsageOpen(false);
   const closeConversations = () => setConversationsOpen(false);
-  const pickConversation = (id: string) => {
-    void sendPrompt(`/resume ${id}`);
-  };
+  const pickConversation = (id: string) => { void sendPrompt(`/resume ${id}`); };
   const runCommand = (command: QuickCommand) => {
     setCommandsOpen(false);
     if (command.kind === 'prompt' && agent) void sendPrompt(command.text);
     else sendKey(commandInput(command));
   };
 
-  const actions: ToolbarAction[] = [
-    !isChatTile && chatAvailable && { icon: showChat ? 'terminal' : 'message-square', label: showChat ? 'Terminal' : 'Chat', onPress: toggleView },
-    isClaude && { icon: 'clock', label: 'Conversations', onPress: openConversations },
-    !agent && { icon: view === 'text' ? 'grid' : 'align-left', label: view === 'text' ? 'Grid' : 'Text', onPress: toggleLayout },
-    hasWorkspace && { icon: 'play', label: 'Run', onPress: openRun },
-    hasWorkspace && { icon: 'git-branch', label: 'Git', onPress: openGit },
-    hasWorkspace && { icon: 'folder', label: 'Files', onPress: openFiles },
-    interactive && { icon: 'zap', label: 'Commands', onPress: () => setCommandsOpen(true) }
-  ].filter((action): action is ToolbarAction => Boolean(action));
-
   const tileAgent = agent || currentTile?.agent || null;
   const tileAccount = currentTile?.account ?? null;
+  const tileCwd = currentTile?.cwd ?? null;
+  const tileBranch = currentTile?.branch ?? null;
+
+  const headerSubtitle = React.useMemo(() => {
+    const folder = baseName(tileCwd);
+    const parts: string[] = [];
+    if (isChatTile) {
+      if (tileAgent) parts.push(tileAgent);
+    } else {
+      parts.push('shell');
+    }
+    if (folder) parts.push(folder);
+    if (tileBranch) parts.push(tileBranch);
+    return parts.join(' · ') || null;
+  }, [isChatTile, tileAgent, tileCwd, tileBranch]);
 
   const renderHeaderRight = () => (
     <View style={styles.headerRight}>
-      {tileAgent ? (
-        <AccountChip hostId={host} tileId={tile} agent={tileAgent} account={tileAccount} />
-      ) : null}
       {chatAvailable && chat.context ? (
         <ContextRing context={chat.context} onPress={openUsage} />
       ) : (
         <StatusDot status={status} />
       )}
-      {actions.length > 0 && (
-        <IconButton
-          icon={toolbarOpen ? 'chevron-up' : 'chevron-down'}
-          label={toolbarOpen ? 'Hide tools' : 'Show tools'}
-          active={toolbarOpen}
-          onPress={toggleToolbar}
-        />
-      )}
     </View>
   );
 
   return (
-    <View style={[pageStyles.screen, { paddingBottom: Math.max(insets.bottom, keyboardInset) }]}>
-      <Stack.Screen options={{ title: title || 'Terminal', headerRight: renderHeaderRight }} />
-      {toolbarOpen && <TileToolbar actions={actions} />}
+    <KeyboardAvoidingView style={[pageStyles.screen, { paddingBottom: insets.bottom }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AppHeader title={title || 'Terminal'} subtitle={headerSubtitle ?? undefined} right={renderHeaderRight()} />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipStrip}
+        style={styles.chipStripScroll}
+      >
+        {isChatTile && tileAccount && (
+          <AccountChip agent={tileAgent ?? ''} account={tileAccount} onPress={openUsage} />
+        )}
+        {!isChatTile && chatAvailable && (
+          <Chip
+            label={showChat ? 'Terminal' : 'Chat'}
+            leading={<Feather name={showChat ? 'terminal' : 'message-square'} size={14} color={COLORS.text} />}
+            onPress={toggleView}
+          />
+        )}
+        {interactive && (
+          <Chip
+            label="Commands"
+            leading={<Feather name="zap" size={14} color={COLORS.text} />}
+            onPress={() => setCommandsOpen(true)}
+          />
+        )}
+        {hasWorkspace && (
+          <Chip
+            label="Run"
+            leading={<Feather name="play" size={14} color={COLORS.text} />}
+            onPress={openRun}
+          />
+        )}
+        {hasWorkspace && (
+          <Chip
+            label="Git"
+            leading={<Feather name="git-branch" size={14} color={COLORS.text} />}
+            onPress={openGit}
+          />
+        )}
+        {hasWorkspace && (
+          <Chip
+            label="Files"
+            leading={<Feather name="folder" size={14} color={COLORS.text} />}
+            onPress={openFiles}
+          />
+        )}
+        {agentIsClaude && (
+          <Chip
+            label="History"
+            leading={<Feather name="clock" size={14} color={COLORS.text} />}
+            onPress={openConversations}
+          />
+        )}
+        {!isChatTile && !agent && (
+          <Chip
+            label={view === 'text' ? 'Grid' : 'Text'}
+            leading={<Feather name={view === 'text' ? 'grid' : 'align-left'} size={14} color={COLORS.text} />}
+            onPress={toggleLayout}
+          />
+        )}
+      </ScrollView>
       {showChat ? (
         <ChatImageProvider loader={chatImageLoader}>
           <AgentChat chat={chat} agent={agent} onOpenTerminal={isChatTile ? undefined : openTerminal} />
@@ -244,6 +325,10 @@ const TerminalPage = () => {
         windows={usage.data}
         error={usage.error}
         loading={usage.loading}
+        agent={tileAgent}
+        hostId={host}
+        tileId={tile}
+        account={tileAccount}
         onClose={closeUsage}
         onRefresh={usage.refresh}
       />
@@ -259,6 +344,7 @@ const TerminalPage = () => {
       <QuickCommands visible={commandsOpen} onClose={() => setCommandsOpen(false)} onRun={runCommand} projectPath={currentTile?.group?.path ?? currentTile?.cwd ?? undefined} cwd={currentTile?.cwd ?? undefined} />
       {(interactive || isChatTile) && (
         <Composer
+          key={`${draftKey}:${composerVersion}`}
           inputRef={inputRef}
           draftKey={draftKey}
           onModifiedInput={sendModifiedInput}
@@ -281,7 +367,7 @@ const TerminalPage = () => {
           }
         />
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 

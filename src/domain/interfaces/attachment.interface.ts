@@ -12,3 +12,8 @@ export interface PickedFile {
   size: number;
   mime: string;
 }
+
+export interface PickedAttachments {
+  files: PickedFile[];
+  images: PickedImage[];
+}

@@ -25,18 +25,21 @@ const PermissionCard = ({ prompt, agent, onAnswer, onOpenTerminal }: PermissionC
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>{agentLabel(agent)} wants to use {prompt.tool}</Text>
+      <View style={styles.titleRow}>
+        <View style={styles.titleDot} />
+        <Text style={styles.title}>{agentLabel(agent)} wants to use {prompt.tool}</Text>
+      </View>
       {prompt.summary.length > 0 && (
-        <Text selectable style={styles.summary}>
-          {prompt.summary}
-        </Text>
+        <View style={styles.summaryBox}>
+          <Text selectable style={styles.summary}>{prompt.summary}</Text>
+        </View>
       )}
       <View style={styles.actions}>
-        <Pressable onPress={allow} disabled={busy} style={[styles.button, styles.allow, busy && styles.disabled]}>
-          <Text style={styles.allowLabel}>Allow</Text>
-        </Pressable>
         <Pressable onPress={deny} disabled={busy} style={[styles.button, busy && styles.disabled]}>
           <Text style={styles.label}>Deny</Text>
+        </Pressable>
+        <Pressable onPress={allow} disabled={busy} style={[styles.button, styles.allow, busy && styles.disabled]}>
+          <Text style={styles.allowLabel}>Allow</Text>
         </Pressable>
         {onOpenTerminal && (
           <Pressable onPress={onOpenTerminal} style={styles.button}>
@@ -46,9 +49,8 @@ const PermissionCard = ({ prompt, agent, onAnswer, onOpenTerminal }: PermissionC
       </View>
       {prompt.always && (
         <Pressable onPress={always} disabled={busy} style={[styles.always, busy && styles.disabled]}>
-          <Text style={styles.label}>Always allow</Text>
-          <Text numberOfLines={2} style={styles.rule}>
-            {prompt.always}
+          <Text style={styles.alwaysText}>
+            Always allow <Text style={styles.rule}>{prompt.always}</Text>
           </Text>
         </Pressable>
       )}

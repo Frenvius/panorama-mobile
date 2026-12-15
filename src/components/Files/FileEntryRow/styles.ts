@@ -1,25 +1,27 @@
 import { StyleSheet } from 'react-native';
 
-import { COLORS } from '~/usecase/util/constants';
+import { COLORS, MONO_FONT } from '~/usecase/util/constants';
 
 export default StyleSheet.create({
   row: {
-    gap: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
     alignItems: 'center',
-    flexDirection: 'row'
+    flexDirection: 'row',
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 12
   },
   pressed: {
     backgroundColor: COLORS.raised
   },
   name: {
+    color: COLORS.strong,
     flex: 1,
-    fontSize: 14,
-    color: COLORS.strong
+    fontSize: 14
   },
-  size: {
-    fontSize: 12,
-    color: COLORS.dim
+  meta: {
+    color: COLORS.dim,
+    fontFamily: MONO_FONT,
+    fontSize: 11
   }
 });

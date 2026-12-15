@@ -1,8 +1,5 @@
 import React from 'react';
-import { Feather } from '@expo/vector-icons';
-import { Text, Pressable } from 'react-native';
-
-import { COLORS } from '~/usecase/util/constants';
+import { Text, View, Pressable } from 'react-native';
 
 import styles from './styles';
 
@@ -10,17 +7,20 @@ interface KindOptionProps {
   label: string;
   selected: boolean;
   onPress: () => void;
-  icon: React.ComponentProps<typeof Feather>['name'];
+  swatchColor: string;
+  swatchText?: string;
 }
 
-const KindOption = ({ label, icon, selected, onPress }: KindOptionProps) => (
+const KindOption = ({ label, swatchColor, swatchText, selected, onPress }: KindOptionProps) => (
   <Pressable
     onPress={onPress}
     accessibilityRole="radio"
     accessibilityState={{ selected }}
     style={({ pressed }) => [styles.option, selected && styles.selected, pressed && styles.pressed]}
   >
-    <Feather name={icon} size={14} color={selected ? COLORS.accent : COLORS.dim} />
+    <View style={[styles.swatch, { backgroundColor: swatchColor }]}>
+      {swatchText ? <Text style={styles.swatchText}>{swatchText}</Text> : null}
+    </View>
     <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
   </Pressable>
 );
