@@ -34,34 +34,23 @@ const renderEntry: ListRenderItem<ChatEntry> = ({ item }) => {
 
 const entryKey = (entry: ChatEntry) => entry.id;
 
-const KEEP_READING_POSITION = { minIndexForVisible: 0 };
 const PIN_THRESHOLD = 24;
+const KEEP_READING_POSITION = { minIndexForVisible: 0, autoscrollToTopThreshold: PIN_THRESHOLD };
 
 const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
   const { entries, live, status, prompt, error, loaded, busy, compacting, answer, queue } = chat;
   const listRef = React.useRef<FlatList<ChatEntry>>(null);
-  const pinnedToBottom = React.useRef(true);
   const [following, setFollowing] = React.useState(true);
+  const newestFirst = React.useMemo(() => [...entries].reverse(), [entries]);
   const unseen = useChatFeedback({ lastEntryId: entries.at(-1)?.id, busy, status, following });
 
-  const followOutput = () => {
-    if (!pinnedToBottom.current) return;
-    requestAnimationFrame(() => listRef.current?.getNativeScrollRef()?.scrollToEnd({ animated: false }));
-  };
-
-  const setPinned = (pinned: boolean) => {
-    pinnedToBottom.current = pinned;
-    setFollowing(pinned);
-  };
-
   const trackPin = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-    setPinned(contentOffset.y + layoutMeasurement.height >= contentSize.height - PIN_THRESHOLD);
+    setFollowing(e.nativeEvent.contentOffset.y <= PIN_THRESHOLD);
   };
 
   const jumpToLatest = () => {
-    setPinned(true);
-    listRef.current?.getNativeScrollRef()?.scrollToEnd({ animated: true });
+    setFollowing(true);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
   if (!loaded) {
@@ -117,15 +106,14 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
   return (
     <View style={styles.chat}>
       <FlatList
+        inverted
         ref={listRef}
-        data={entries}
+        data={newestFirst}
         keyExtractor={entryKey}
         renderItem={renderEntry}
-        onLayout={followOutput}
         onScrollEndDrag={trackPin}
         onMomentumScrollEnd={trackPin}
-        onContentSizeChange={followOutput}
-        ListFooterComponent={renderFooter()}
+        ListHeaderComponent={renderFooter()}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         maintainVisibleContentPosition={KEEP_READING_POSITION}
