@@ -123,8 +123,8 @@ export default StyleSheet.create({
     color: COLORS.text
   },
   context: {
-    fontSize: 11,
-    color: COLORS.faint
+    fontSize: 12,
+    color: COLORS.dim
   },
   rowDimmed: {
     opacity: 0.5

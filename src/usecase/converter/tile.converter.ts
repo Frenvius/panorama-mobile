@@ -42,6 +42,14 @@ export const tileSubtitle = (tile: RemoteTile): string => {
   return [shortLocation(tile), tile.agent, tile.model, tile.branch].filter(Boolean).join(' · ');
 };
 
+export const shortModel = (model: string): string => model.replace(/^claude-/, '');
+
+export const tileRowSubtitle = (tile: RemoteTile): string => {
+  if (tile.worker || tile.kind === 'canvas') return tileSubtitle(tile);
+  if (tile.model) return shortModel(tile.model);
+  return tile.agent ?? shortLocation(tile) ?? '';
+};
+
 export const tileIcon = (tile: RemoteTile): string => {
   if (tile.type === 'note') return 'file-text';
   if (tile.type === 'code') return 'code';

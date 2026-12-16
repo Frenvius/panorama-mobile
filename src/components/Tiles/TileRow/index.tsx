@@ -9,11 +9,11 @@ import { COLORS, FONTS, isChatAgent } from '~/usecase/util/constants';
 import {
   tileIcon,
   tileLabel,
-  tileSubtitle,
   tileDotColor,
   snippetLines,
   relativeTime,
   tileActivity,
+  tileRowSubtitle,
   tileStatusBadge
 } from '~/usecase/converter/tile.converter';
 
@@ -51,7 +51,7 @@ const TileRow = ({ tile, unread, onOpen, onLongPress, contextLabel, cardPosition
   const isCanvas = tile.kind === 'canvas';
   const canPress = !isCanvas || Boolean(tile.filePath);
   const badge = tileStatusBadge(tile);
-  const subtitle = tileSubtitle(tile);
+  const subtitle = tileRowSubtitle(tile);
   const snippet = tile.snippet ? snippetLines(tile.snippet) : null;
   const preview = snippet ? [snippet.head, snippet.body].filter(Boolean).join('  ') : null;
   const detail = tileActivity(tile) ?? preview;
