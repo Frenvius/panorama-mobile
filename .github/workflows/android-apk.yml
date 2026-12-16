@@ -21,13 +21,17 @@ jobs:
       run:
         shell: powershell
     env:
-      BUILD_DIR: C:\pmb
-      SECRETS_DIR: C:\panorama-mobile\secrets
-      GRADLE_USER_HOME: C:\panorama-mobile\gradle-home
-      CMAKE_STAGING_DIR: C:\pmc
-      ANDROID_HOME: C:\Android\Sdk
-      ANDROID_SDK_ROOT: C:\Android\Sdk
+      BUILD_DIR: D:\pmb
+      SECRETS_DIR: D:\panorama-mobile\secrets
+      GRADLE_USER_HOME: D:\panorama-mobile\gradle-home
+      CMAKE_STAGING_DIR: D:\pmc
+      ANDROID_HOME: D:\Android\Sdk
+      ANDROID_SDK_ROOT: D:\Android\Sdk
       JAVA_HOME: C:\Program Files\Java\jdk-17
+      TEMP: D:\panorama-mobile\tmp
+      TMP: D:\panorama-mobile\tmp
+      BUN_INSTALL_CACHE_DIR: D:\panorama-mobile\bun-cache
+      PANORAMA_SIGNING_PROPERTIES: D:\panorama-mobile\secrets\panorama-release.properties
     steps:
       - uses: actions/checkout@v4
 
@@ -43,13 +47,13 @@ jobs:
           exit 0
 
       - name: Install dependencies
-        working-directory: C:\pmb
+        working-directory: D:\pmb
         run: |
           bun install --frozen-lockfile
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Prebuild when native config changed
-        working-directory: C:\pmb
+        working-directory: D:\pmb
         run: |
           $inputs = @('app.json', 'package.json', 'bun.lock') + (Get-ChildItem plugins -File -Recurse | ForEach-Object FullName)
           $hash = ($inputs | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash }) -join ''
@@ -63,10 +67,17 @@ jobs:
           Set-Content $marker $hash
 
       - name: Gradle assembleRelease
-        working-directory: C:\pmb\android
+        working-directory: D:\pmb\android
         run: |
           .\gradlew.bat assembleRelease --build-cache --parallel -PreactNativeArchitectures=arm64-v8a
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Verify release signature
+        run: |
+          $buildTools = (Get-ChildItem "$env:ANDROID_HOME\build-tools" | Sort-Object { [version]$_.Name } | Select-Object -Last 1).FullName
+          $certs = & "$buildTools\apksigner.bat" verify --print-certs "$env:BUILD_DIR\android\app\build\outputs\apk\release\app-release.apk" | Out-String
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($certs -notmatch 'CN=Frenvius') { Write-Output $certs; throw 'APK is not signed with the release key' }
 
       - name: Name APK
         id: apk
