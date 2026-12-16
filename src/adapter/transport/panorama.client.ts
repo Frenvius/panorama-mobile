@@ -13,6 +13,7 @@ const KIND_FRAME = 1;
 const LAN_TIMEOUT_MS = 3000;
 const RELAY_TIMEOUT_MS = 10000;
 const REQUEST_TIMEOUT_MS = 10000;
+const MIN_REQUEST_MS = 3000;
 const PONG_TIMEOUT_MS = 5000;
 const RETRY_BASE_MS = 1000;
 const RETRY_MAX_MS = 5000;
@@ -59,6 +60,11 @@ interface Session {
   ws: WebSocket;
   welcome: Json;
   channel: SecureChannel;
+}
+
+interface SessionWaiter {
+  reject: (error: Error) => void;
+  resolve: (session: Session) => void;
 }
 
 interface Attempt {
@@ -243,6 +249,8 @@ export class PanoramaClient {
   private readonly capsListeners = new Set<() => void>();
   private readonly termWatches = new Map<string, TermWatch>();
   private readonly chatWatches = new Map<string, ChatWatch>();
+  private readonly sessionWaiters = new Set<SessionWaiter>();
+  private readonly addressListeners = new Set<(addresses: string[]) => void>();
 
   constructor(
     private host: PairedHost,
@@ -277,6 +285,7 @@ export class PanoramaClient {
 
   stop() {
     this.running = false;
+    this.rejectWaiters(new Error('not connected'));
     if (this.retryTimer) clearTimeout(this.retryTimer);
     if (this.session) {
       this.session.ws.close();
@@ -316,12 +325,54 @@ export class PanoramaClient {
     for (const listener of this.capsListeners) listener();
   }
 
+  onAddresses(listener: (addresses: string[]) => void): () => void {
+    this.addressListeners.add(listener);
+    return () => this.addressListeners.delete(listener);
+  }
+
   request<T>(method: string, params: Json = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
-    const session = this.session;
-    if (!session) {
+    if (this.session) return this.send<T>(this.session, method, params, timeoutMs);
+    if (!this.running) {
       this.log(this.endpoint, `${method}: not connected`);
       return Promise.reject(new Error('not connected'));
     }
+    const startedAt = Date.now();
+    return this.waitForSession(timeoutMs).then(
+      (session) => this.send<T>(session, method, params, Math.max(timeoutMs - (Date.now() - startedAt), MIN_REQUEST_MS)),
+      (error: Error) => {
+        this.log(this.endpoint, `${method}: ${error.message}`);
+        throw error;
+      }
+    );
+  }
+
+  private waitForSession(timeoutMs: number): Promise<Session> {
+    this.reconnectNow();
+    return new Promise<Session>((resolve, reject) => {
+      const waiter: SessionWaiter = {
+        resolve: (session) => {
+          clearTimeout(timer);
+          resolve(session);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        }
+      };
+      const timer = setTimeout(() => {
+        this.sessionWaiters.delete(waiter);
+        reject(new Error('not connected'));
+      }, timeoutMs);
+      this.sessionWaiters.add(waiter);
+    });
+  }
+
+  private rejectWaiters(error: Error) {
+    for (const waiter of this.sessionWaiters) waiter.reject(error);
+    this.sessionWaiters.clear();
+  }
+
+  private send<T>(session: Session, method: string, params: Json, timeoutMs: number): Promise<T> {
     const id = this.nextId++;
     try {
       session.ws.send(toArrayBuffer(session.channel.seal(jsonEnvelope({ t: 'req', id, m: method, p: params }))));
@@ -411,12 +462,13 @@ export class PanoramaClient {
       }
       this.endpoint = endpoint;
       this.relayed = endpoint === relay;
-      if (!this.relayed) this.preferAddress(this.host.addresses[endpoints.indexOf(endpoint)]);
+      this.refreshAddresses(session, this.relayed ? null : this.host.addresses[endpoints.indexOf(endpoint)]);
       this.attach(session);
     } catch (error) {
       if (!this.running) return;
       if (error instanceof DeniedError) {
         this.running = false;
+        this.rejectWaiters(error);
         this.setStatus(ConnectionStatus.Denied);
         return;
       }
@@ -438,8 +490,15 @@ export class PanoramaClient {
     this.request('ping').catch(() => undefined);
   }
 
-  private preferAddress(address: string) {
-    this.host = { ...this.host, addresses: [address, ...this.host.addresses.filter((a) => a !== address)] };
+  private refreshAddresses(session: Session, won: string | null) {
+    const announced = Array.isArray(session.welcome.addresses)
+      ? session.welcome.addresses.filter((a): a is string => typeof a === 'string')
+      : [];
+    const known = announced.length > 0 ? announced : this.host.addresses;
+    const addresses = won ? [won, ...known.filter((a) => a !== won)] : known;
+    if (addresses.join() === this.host.addresses.join()) return;
+    this.host = { ...this.host, addresses };
+    for (const listener of this.addressListeners) listener(addresses);
   }
 
   private scheduleRetry() {
@@ -466,6 +525,8 @@ export class PanoramaClient {
     this.registerPush();
     for (const [tileId, watch] of this.termWatches) this.subscribeTerm(tileId, watch);
     for (const [tileId, watch] of this.chatWatches) this.subscribeChat(tileId, watch);
+    for (const waiter of this.sessionWaiters) waiter.resolve(session);
+    this.sessionWaiters.clear();
   }
 
   private detach(session: Session, reason = 'stopped') {

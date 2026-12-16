@@ -92,10 +92,11 @@ export const HostsProvider = ({ children }: HostsProviderProps) => {
       if (!host || !identity) return null;
       const client = new PanoramaClient(host, identity);
       if (pushToken) client.setPushToken(pushToken);
+      client.onAddresses((addresses) => updateHosts((prev) => prev.map((h) => (h.id === id ? { ...h, addresses } : h))));
       clients.current.set(id, client);
       return client;
     },
-    [hosts, identity, pushToken]
+    [hosts, identity, pushToken, updateHosts]
   );
 
   const value = React.useMemo(
