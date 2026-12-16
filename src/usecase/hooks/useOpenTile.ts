@@ -1,5 +1,4 @@
-import type { ChatOpenParams } from '~/domain/interfaces/chat.interface';
-import type { ConversationAgent } from '~/domain/interfaces/conversation.interface';
+import type { ChatOpenParams, ChatTarget } from '~/domain/interfaces/chat.interface';
 import type { RemoteTile } from '~/domain/interfaces/tile.interface';
 import type { PanoramaClient } from '~/adapter/transport/panorama.client';
 
@@ -57,10 +56,10 @@ export const useOpenTile = (client: PanoramaClient | null) => {
   );
 
   const openChat = React.useCallback(
-    (cwd: string, agent: ConversationAgent, resume?: string, spaceId?: string | null) =>
+    (cwd: string, target: ChatTarget, resume?: string, spaceId?: string | null) =>
       run(async () => {
         if (!client) return null;
-        const params: ChatOpenParams = { cwd, agent };
+        const params: ChatOpenParams = { cwd, ...target };
         if (resume) params.resume = resume;
         if (spaceId) params.spaceId = spaceId;
         const { tileId } = await wave2Service.openChat(client, params);

@@ -24,6 +24,7 @@ const CodexLogo = ({ size }: { size: number }) => (
 const AgentLogo = ({ agent, size = 16 }: AgentLogoProps) => {
   if (agent === 'claude') return <ClaudeLogo size={size} />;
   if (agent === 'codex') return <CodexLogo size={size} />;
+  if (agent === 'custom') return <Feather name="cpu" size={size} color={COLORS.strong} />;
   return <Feather name="terminal" size={size} color={COLORS.dim} />;
 };
 

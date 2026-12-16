@@ -1,4 +1,4 @@
-export type ConversationAgent = 'claude' | 'codex';
+export type ConversationAgent = 'codex' | 'claude' | 'custom';
 
 export type ConversationHistoryParams =
   | { tileId: string }

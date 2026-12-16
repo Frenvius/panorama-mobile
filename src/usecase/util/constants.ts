@@ -46,10 +46,11 @@ export const AGENT_KEYS = {
 export const CHAT_AGENTS = ['claude', 'codex'] as const;
 
 export const isChatAgent = (agent?: string | null): boolean =>
-  Boolean(agent && (CHAT_AGENTS as readonly string[]).includes(agent));
+  Boolean(agent && (agent === 'custom' || (CHAT_AGENTS as readonly string[]).includes(agent)));
 
 export const agentLabel = (agent?: string | null): string => {
   if (agent === 'codex') return 'Codex';
   if (agent === 'claude') return 'Claude';
+  if (agent === 'custom') return 'Custom';
   return agent ? agent.charAt(0).toUpperCase() + agent.slice(1) : 'Agent';
 };

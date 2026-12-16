@@ -19,6 +19,7 @@ import KindOption from '~/components/Tiles/KindOption';
 import { useCaps } from '~/usecase/hooks/useCaps';
 import { useOpenTile } from '~/usecase/hooks/useOpenTile';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
+import { useChatTargets } from '~/usecase/hooks/useChatTargets';
 import { useConversations } from '~/usecase/hooks/useConversations';
 import { useHosts } from '~/usecase/context/HostsContext';
 import ConversationSheet from '~/components/Chat/ConversationSheet';
@@ -28,7 +29,7 @@ import styles from './styles';
 
 type NewTileParams = { host: string };
 
-type KindDef = { label: string; agent: ConversationAgent | null };
+type KindDef = { label: string; model?: string; agent: ConversationAgent | null };
 
 const KINDS: KindDef[] = [
   { label: 'Claude', agent: 'claude' },
@@ -36,10 +37,7 @@ const KINDS: KindDef[] = [
   { label: 'Shell', agent: null }
 ];
 
-const CHAT_KINDS: KindDef[] = [
-  { label: 'Claude', agent: 'claude' },
-  { label: 'Codex', agent: 'codex' }
-];
+const kindKey = (kind: KindDef) => kind.model ?? kind.agent ?? 'shell';
 
 const NewTilePage = () => {
   const router = useRouter();
@@ -50,6 +48,7 @@ const NewTilePage = () => {
   const caps = useCaps(host);
   const { tiles } = useTiles(client, status);
   const { open, openChat, opening, error } = useOpenTile(client);
+  const chatKinds = useChatTargets(client, status);
   const folders = React.useMemo(() => tileFolders(tiles), [tiles]);
   const spaces = React.useMemo(() => listTileSpaces(tiles), [tiles]);
   const [spaceId, setSpaceId] = React.useState<string | null>(null);
@@ -57,12 +56,12 @@ const NewTilePage = () => {
   const [chatMode, setChatMode] = React.useState(true);
   const [folder, setFolder] = React.useState('');
   const [query, setQuery] = React.useState('');
-  const [chatAgent, setChatAgent] = React.useState<ConversationAgent>('claude');
+  const [chatKind, setChatKind] = React.useState<KindDef>(KINDS[0]);
   const [terminalAgent, setTerminalAgent] = React.useState<ConversationAgent | null>(null);
   const [conversationsOpen, setConversationsOpen] = React.useState(false);
   const isChat = chatSupported && chatMode;
   const cwd = (folder || folders[0] || '').trim();
-  const agent = isChat ? chatAgent : terminalAgent;
+  const agent = isChat ? chatKind.agent : terminalAgent;
   const canContinue = Boolean(agent && cwd);
   const conversations = useConversations(client, cwd && agent ? { cwd, agent } : null);
   const visibleFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
@@ -92,7 +91,7 @@ const NewTilePage = () => {
   };
 
   const openChatTile = async (resume?: string) => {
-    const tile = await openChat(cwd, chatAgent, resume, spaceId);
+    const tile = await openChat(cwd, { agent: chatKind.agent ?? 'claude', model: chatKind.model }, resume, spaceId);
     if (!tile) return;
     router.replace({ pathname: '/terminal', params: terminalParams(host, tile) });
   };
@@ -116,9 +115,9 @@ const NewTilePage = () => {
 
   const showTerminalMode = () => setChatMode(false);
 
-  const selectKind = (kindAgent: ConversationAgent | null) => {
-    if (isChat) setChatAgent(kindAgent ?? 'claude');
-    else setTerminalAgent(kindAgent);
+  const selectKind = (kind: KindDef) => {
+    if (isChat) setChatKind(kind);
+    else setTerminalAgent(kind.agent);
   };
 
   const clearFolder = () => typeFolder('');
@@ -131,13 +130,13 @@ const NewTilePage = () => {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <SectionLabel label="Open" />
           <View style={styles.kinds} accessibilityRole="radiogroup">
-            {(isChat ? CHAT_KINDS : KINDS).map((kind) => (
+            {(isChat ? chatKinds : KINDS).map((kind) => (
               <KindOption
-                key={kind.label}
+                key={kindKey(kind)}
                 label={kind.label}
                 agent={kind.agent}
-                selected={agent === kind.agent}
-                onPress={() => selectKind(kind.agent)}
+                selected={isChat ? kindKey(chatKind) === kindKey(kind) : agent === kind.agent}
+                onPress={() => selectKind(kind)}
               />
             ))}
           </View>

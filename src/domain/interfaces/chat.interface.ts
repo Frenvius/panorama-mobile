@@ -2,12 +2,21 @@ import type { ConversationAgent } from '~/domain/interfaces/conversation.interfa
 
 export type AgentStatus = 'busy' | 'idle' | 'waiting';
 
-export type ChatOpenParams = {
-  cwd: string;
+export type ChatTarget = {
+  model?: string;
   agent: ConversationAgent;
+};
+
+export type ChatOpenParams = ChatTarget & {
+  cwd: string;
   resume?: string;
   spaceId?: string;
 };
+
+export interface ChatEndpoint {
+  id: string;
+  label: string;
+}
 
 export interface ChatOpenResult {
   sessionId: string;
