@@ -1,7 +1,7 @@
 import type { PanoramaClient } from '~/adapter/transport/panorama.client';
 import type { ChatOpenParams, ChatOpenResult } from '~/domain/interfaces/chat.interface';
 import type { GitCommit, GitPaths, GitPush, GitStatus } from '~/domain/interfaces/git.interface';
-import type { FileImage, FileSearch } from '~/domain/interfaces/file.interface';
+import type { FileImage, FileSearch, DirCompletions } from '~/domain/interfaces/file.interface';
 import type { PushPrefs } from '~/domain/interfaces/push.interface';
 
 export const wave2Service = {
@@ -19,6 +19,8 @@ export const wave2Service = {
     client.request<Record<string, never>>('tile.close', { tileId }),
   searchFiles: (client: PanoramaClient, tileId: string, query: string, limit?: number) =>
     client.request<FileSearch>('fs.search', { tileId, query, limit }),
+  completeDirs: (client: PanoramaClient, prefix: string) =>
+    client.request<DirCompletions>('fs.dirs', { prefix }),
   image: (client: PanoramaClient, tileId: string, path: string) =>
     client.request<FileImage>('fs.image', { tileId, path }),
   pushPrefs: (client: PanoramaClient) => client.request<PushPrefs>('push.prefs'),

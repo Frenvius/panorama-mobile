@@ -29,3 +29,7 @@ export interface FileImage {
   size: number;
   data: string;
 }
+
+export interface DirCompletions {
+  dirs: string[];
+}
