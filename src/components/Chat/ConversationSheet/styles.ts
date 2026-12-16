@@ -24,7 +24,8 @@ export default StyleSheet.create({
     fontWeight: '600'
   },
   list: {
-    flexGrow: 0
+    flexGrow: 0,
+    flexShrink: 1
   },
   listContent: {
     gap: 8,

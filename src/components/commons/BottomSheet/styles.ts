@@ -20,6 +20,7 @@ export default StyleSheet.create({
     bottom: 0,
     gap: 12,
     left: 0,
+    maxHeight: '90%',
     paddingBottom: 32,
     paddingHorizontal: 16,
     paddingTop: 10,
