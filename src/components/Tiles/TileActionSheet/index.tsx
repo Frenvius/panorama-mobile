@@ -93,7 +93,7 @@ const TileActionSheet = ({
   const subtitle = activeTile ? tileSubtitle(activeTile) : '';
 
   return (
-    <BottomSheet visible={Boolean(activeTile)} onClose={onClose}>
+    <BottomSheet visible={Boolean(tile)} onClose={onClose}>
       <View style={styles.tileHeader}>
         <View style={[styles.ring, { borderColor: ringColor }]} />
         <View style={styles.tileInfo}>
@@ -135,9 +135,9 @@ const TileActionSheet = ({
               <Feather name="bookmark" size={22} color={pinned ? COLORS.accent : COLORS.strong} />
               <Text style={styles.gridLabel}>{pinned ? 'Unpin' : 'Pin'}</Text>
             </Pressable>
-            <Pressable onPress={handleToggleRead} style={styles.gridButton} accessibilityRole="button" accessibilityLabel={unread ? 'Mark read' : 'Mark unread'}>
+            <Pressable onPress={handleToggleRead} style={styles.gridButton} accessibilityRole="button" accessibilityLabel={unread ? 'Mark as read' : 'Mark as unread'}>
               <Feather name={unread ? 'check-circle' : 'circle'} size={22} color={unread ? COLORS.accent : COLORS.strong} />
-              <Text style={styles.gridLabel}>{unread ? 'Mark read' : 'Mark unread'}</Text>
+              <Text style={styles.gridLabel}>{unread ? 'Read' : 'Unread'}</Text>
             </Pressable>
             {canRename && (
               <Pressable onPress={startRename} style={styles.gridButton} accessibilityRole="button" accessibilityLabel="Rename">
@@ -153,34 +153,27 @@ const TileActionSheet = ({
             )}
           </View>
 
-          {canClose && (
+          {canClose && !confirmingClose && (
+            <Pressable onPress={askClose} style={styles.closeRow} accessibilityRole="button" accessibilityLabel="Close tile">
+              <Feather name="x" size={20} color={COLORS.error} />
+              <Text style={styles.closeRowLabel}>Close tile</Text>
+            </Pressable>
+          )}
+
+          {canClose && confirmingClose && (
             <View style={styles.closeCard}>
-              <View style={styles.closeCardHeader}>
-                <Feather name="x" size={22} color={COLORS.error} />
-                <Text style={styles.closeCardTitle}>Close this tile?</Text>
-              </View>
+              <Text style={styles.closeCardTitle}>Close this tile?</Text>
               {activeTile?.kind === 'terminal' && (
                 <Text style={styles.closeCardBody}>This ends the terminal session.</Text>
               )}
-              {confirmingClose ? (
-                <View style={styles.closeCardActions}>
-                  <Pressable onPress={cancelClose} style={styles.cancelBtn}>
-                    <Text style={styles.cancelLabel}>Cancel</Text>
-                  </Pressable>
-                  <Pressable onPress={closeTile} style={styles.closeBtn}>
-                    <Text style={styles.closeLabel}>Close tile</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <View style={styles.closeCardActions}>
-                  <Pressable onPress={onClose} style={styles.cancelBtn}>
-                    <Text style={styles.cancelLabel}>Cancel</Text>
-                  </Pressable>
-                  <Pressable onPress={askClose} style={styles.closeBtn}>
-                    <Text style={styles.closeLabel}>Close tile</Text>
-                  </Pressable>
-                </View>
-              )}
+              <View style={styles.closeCardActions}>
+                <Pressable onPress={cancelClose} style={styles.cancelBtn}>
+                  <Text style={styles.cancelLabel}>Cancel</Text>
+                </Pressable>
+                <Pressable onPress={closeTile} style={styles.closeBtn}>
+                  <Text style={styles.closeLabel}>Close tile</Text>
+                </Pressable>
+              </View>
             </View>
           )}
         </>

@@ -100,17 +100,28 @@ export default StyleSheet.create({
     padding: 14,
     gap: 12
   },
-  closeCardHeader: {
+  closeRow: {
+    height: 52,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#3a1c20',
+    backgroundColor: '#1a1215',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10
+    justifyContent: 'center',
+    gap: 8
+  },
+  closeRowLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.error,
+    fontFamily: FONTS.uiSemibold
   },
   closeCardTitle: {
     fontSize: 15,
     fontWeight: '500',
     color: COLORS.strong,
-    fontFamily: FONTS.uiMedium,
-    flex: 1
+    fontFamily: FONTS.uiMedium
   },
   closeCardBody: {
     fontSize: 13,
