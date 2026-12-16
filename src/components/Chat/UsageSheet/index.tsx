@@ -9,6 +9,7 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ScalePress from '~/components/commons/ScalePress';
+import AgentLogo from '~/components/commons/AgentLogo';
 import { COLORS, agentLabel } from '~/usecase/util/constants';
 import { formatReset, formatTokens, contextPercent } from '~/usecase/converter/usage.converter';
 import { useTileAccounts } from '~/usecase/hooks/useTileAccounts';
@@ -191,7 +192,10 @@ const UsageSheet = ({ visible, context, windows, error, loading, agent, hostId, 
         >
           <View style={styles.handle} />
           <View style={styles.header}>
-            <Text style={styles.title}>{agentLabel(agent)}</Text>
+            <View style={styles.titleRow}>
+              <AgentLogo agent={agent} size={20} />
+              <Text style={styles.title}>{agentLabel(agent)}</Text>
+            </View>
             <View style={styles.headerRight}>
               <ScalePress label="Refresh" onPress={onRefresh} style={styles.headerButton} disabled={loading}>
                 <Feather name="rotate-cw" size={18} color={loading ? COLORS.faint : COLORS.text} />

@@ -4,7 +4,8 @@ import React from 'react';
 import { View, Text, Pressable, Vibration } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
-import { COLORS, FONTS } from '~/usecase/util/constants';
+import AgentLogo from '~/components/commons/AgentLogo';
+import { COLORS, FONTS, isChatAgent } from '~/usecase/util/constants';
 import {
   tileIcon,
   tileLabel,
@@ -115,6 +116,7 @@ const TileRow = ({ tile, unread, onOpen, onLongPress, contextLabel, cardPosition
         {subtitle.length > 0 && (
           <View style={styles.subtitleRow}>
             {!isCanvas && <Feather name={tileIcon(tile) as any} size={12} color={COLORS.dim} />}
+            {isChatAgent(tile.agent) && <AgentLogo agent={tile.agent} size={12} />}
             <Text style={styles.subtitle} numberOfLines={1}>
               {subtitle}
             </Text>

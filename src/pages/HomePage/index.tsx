@@ -3,9 +3,9 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Rect, Path } from 'react-native-svg';
 
 import AgentLogo from '~/components/commons/AgentLogo';
+import PanoramaLogo from '~/components/commons/PanoramaLogo';
 import CircleButton from '~/components/commons/CircleButton';
 import SheetSurface from '~/components/commons/SheetSurface';
 import HostSwitcher from '~/components/Hosts/HostSwitcher';
@@ -26,16 +26,6 @@ import { ConnectionStatus } from '~/domain/enums/connection.enum';
 import { terminalParams, tileFolders } from '~/usecase/converter/tile.converter';
 
 import styles from './styles';
-
-const PanoramaMark = () => (
-  <Svg width={56} height={56} viewBox="0 0 56 56">
-    <Rect x={4} y={4} width={22} height={22} rx={6} fill={COLORS.accent} />
-    <Rect x={30} y={4} width={22} height={22} rx={6} fill="none" stroke={COLORS.faint} strokeWidth={2} />
-    <Rect x={4} y={30} width={22} height={22} rx={6} fill="none" stroke={COLORS.faint} strokeWidth={2} />
-    <Rect x={30} y={30} width={22} height={22} rx={6} fill="none" stroke={COLORS.faint} strokeWidth={2} />
-    <Path d="M10 15l4 -3 -4 -3" stroke={COLORS.window} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-  </Svg>
-);
 
 const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
@@ -151,7 +141,7 @@ const HomePage = () => {
         </View>
         <SheetSurface borderRadius={32}>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.emptyCenter}>
-            <PanoramaMark />
+            <PanoramaLogo size={72} />
             <Text style={styles.emptyTitle}>Pair your computer</Text>
             <Pressable onPress={openPair} style={styles.pairButton}>
               <Text style={styles.pairLabel}>Pair a computer</Text>
@@ -183,7 +173,7 @@ const HomePage = () => {
       <SheetSurface borderRadius={32}>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
           <View style={styles.center}>
-            <PanoramaMark />
+            <PanoramaLogo size={72} />
             <View style={styles.textGroup}>
               <Text style={styles.title}>What are we shipping today?</Text>
               <Text style={styles.subtitle}>{tileCount} {tileCount === 1 ? 'tile' : 'tiles'} live on {hostName}</Text>

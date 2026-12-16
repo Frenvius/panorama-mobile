@@ -50,6 +50,11 @@ export default StyleSheet.create({
     justifyContent: 'center',
     width: 36
   },
+  titleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8
+  },
   title: {
     color: COLORS.strong,
     fontFamily: FONTS.title,
