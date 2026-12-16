@@ -119,9 +119,18 @@ export const relativeTime = (ms: number | null | undefined, now: number): string
   return `${Math.floor(hours / 24)}d`;
 };
 
-export const tileFolders = (tiles: RemoteTile[]): string[] => [
-  ...new Set(tiles.filter((tile) => tile.kind === 'terminal' && tile.cwd).map((tile) => tile.cwd as string))
-];
+const normalizeFolder = (path: string): string => path.replace(/\\/g, '/').replace(/\/+$/, '');
+
+export const tileFolders = (tiles: RemoteTile[]): string[] => {
+  const byKey = new Map<string, string>();
+  for (const tile of tiles) {
+    if (tile.kind !== 'terminal' || !tile.cwd) continue;
+    const folder = normalizeFolder(tile.cwd);
+    const key = folder.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, folder);
+  }
+  return [...byKey.values()];
+};
 
 export const folderLabel = (path: string): { name: string; parent: string | null } => ({
   name: baseName(path) ?? path,

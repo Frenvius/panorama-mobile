@@ -14,7 +14,7 @@ import CircleButton from '~/components/commons/CircleButton';
 import SheetSurface from '~/components/commons/SheetSurface';
 import HostSwitcher from '~/components/Hosts/HostSwitcher';
 import TileRow from '~/components/Tiles/TileRow';
-import SpacePicker from '~/components/Tiles/SpacePicker';
+import SpaceFilterSheet from '~/components/Tiles/SpaceFilterSheet';
 import IconButton from '~/components/commons/IconButton';
 import StatusDot from '~/components/commons/StatusDot';
 import TileSearch from '~/components/Tiles/TileSearch';
@@ -69,7 +69,8 @@ const HostPage = () => {
   const [workersExpanded, setWorkersExpanded] = React.useState(false);
   const [showFinishedWorkers, setShowFinishedWorkers] = React.useState(false);
   const [hostSheetOpen, setHostSheetOpen] = React.useState(false);
-  const { pinnedIds, unreadCount, isUnread, togglePin, markRead, markUnread, markAllRead } = useTileState(id, tiles);
+  const [spaceSheetOpen, setSpaceSheetOpen] = React.useState(false);
+  const { pinnedIds, isUnread, togglePin, markRead, markUnread } = useTileState(id, tiles);
   const {
     spaceKey,
     sortMode,
@@ -141,6 +142,8 @@ const HostPage = () => {
   const openNewTile = () => router.push({ pathname: '/new-tile', params: { host: id } });
   const openHostSheet = () => setHostSheetOpen(true);
   const closeHostSheet = () => setHostSheetOpen(false);
+  const openSpaceSheet = () => setSpaceSheetOpen(true);
+  const closeSpaceSheet = () => setSpaceSheetOpen(false);
 
   const canLoadPushPrefs = status === ConnectionStatus.Ready && caps.has('push.prefs');
 
@@ -193,8 +196,8 @@ const HostPage = () => {
   const renderHeaderRight = () => (
     <View style={styles.headerRight}>
       <StatusDot status={status} />
-      {tiles.length > 0 && (
-        <IconButton icon="check-circle" label="Mark all read" active={unreadCount > 0} onPress={markAllRead} />
+      {spaces.length > 1 && (
+        <IconButton icon="filter" label="Filter by space" active={activeSpace !== null} onPress={openSpaceSheet} />
       )}
       {status === ConnectionStatus.Ready && (
         <IconButton icon="plus" label={caps.has('chat.open') ? 'New chat' : 'New terminal'} onPress={openNewTile} />
@@ -263,12 +266,9 @@ const HostPage = () => {
         )}
         {error && <Text style={[pageStyles.error, { paddingHorizontal: 0 }]}>{error}</Text>}
         <SortModeTabs value={sortMode} onChange={selectSortMode} attentionCount={waitingCount || undefined} />
-        {(spaces.length > 1 || groupKeys.length > 1) && (
+        {groupKeys.length > 1 && (
           <View style={styles.toolbar}>
-            <View style={styles.toolbarSpaces}>
-              <SpacePicker spaces={spaces} value={activeSpace} onChange={selectSpace} />
-            </View>
-            {groupKeys.length > 1 && <CollapseAllButton allCollapsed={allCollapsed} onPress={toggleAllGroups} />}
+            <CollapseAllButton allCollapsed={allCollapsed} onPress={toggleAllGroups} />
           </View>
         )}
         {tiles.length > 0 && <TileSearch query={query} onQueryChange={setQuery} />}
@@ -309,7 +309,14 @@ const HostPage = () => {
                 <Feather name="chevron-down" size={12} color={COLORS.dim} />
               </Pressable>
             </View>
-            <CircleButton icon="check-circle" label="Mark all read" onPress={markAllRead} />
+            {spaces.length > 1 && (
+              <CircleButton
+                icon="filter"
+                label="Filter by space"
+                onPress={openSpaceSheet}
+                badgeColor={activeSpace ? COLORS.accent : undefined}
+              />
+            )}
             <CircleButton icon="plus" label="New tile" variant="white" onPress={openNewTile} />
           </View>
           <HostSwitcher visible={hostSheetOpen} onClose={closeHostSheet} />
@@ -321,6 +328,14 @@ const HostPage = () => {
       <SheetSurface>
         {sheetContent}
       </SheetSurface>
+
+      <SpaceFilterSheet
+        spaces={spaces}
+        value={activeSpace}
+        visible={spaceSheetOpen}
+        onChange={selectSpace}
+        onClose={closeSpaceSheet}
+      />
 
       <TileActionSheet
         tile={menuTile}

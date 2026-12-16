@@ -6,6 +6,7 @@ export type ChatOpenParams = {
   cwd: string;
   agent: ConversationAgent;
   resume?: string;
+  spaceId?: string;
 };
 
 export interface ChatOpenResult {

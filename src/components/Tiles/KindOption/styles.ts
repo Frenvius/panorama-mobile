@@ -24,6 +24,7 @@ export default StyleSheet.create({
   },
   swatch: {
     alignItems: 'center',
+    backgroundColor: COLORS.addBg,
     borderRadius: 10,
     height: 32,
     justifyContent: 'center',

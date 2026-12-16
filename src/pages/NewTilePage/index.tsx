@@ -14,6 +14,7 @@ import SheetSurface from '~/components/commons/SheetSurface';
 import { COLORS } from '~/usecase/util/constants';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import FolderRow from '~/components/Tiles/FolderRow';
+import Chip from '~/components/commons/Chip';
 import KindOption from '~/components/Tiles/KindOption';
 import { useCaps } from '~/usecase/hooks/useCaps';
 import { useOpenTile } from '~/usecase/hooks/useOpenTile';
@@ -21,23 +22,23 @@ import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useConversations } from '~/usecase/hooks/useConversations';
 import { useHosts } from '~/usecase/context/HostsContext';
 import ConversationSheet from '~/components/Chat/ConversationSheet';
-import { tileFolders, folderLabel, matchFolders, terminalParams } from '~/usecase/converter/tile.converter';
+import { tileFolders, folderLabel, matchFolders, listTileSpaces, terminalParams } from '~/usecase/converter/tile.converter';
 
 import styles from './styles';
 
 type NewTileParams = { host: string };
 
-type KindDef = { label: string; agent: ConversationAgent | null; swatchColor: string; swatchText?: string };
+type KindDef = { label: string; agent: ConversationAgent | null };
 
 const KINDS: KindDef[] = [
-  { label: 'Claude', agent: 'claude', swatchColor: '#d97757' },
-  { label: 'Codex', agent: 'codex', swatchColor: COLORS.strong },
-  { label: 'Shell', agent: null, swatchColor: COLORS.addBg, swatchText: '$_' }
+  { label: 'Claude', agent: 'claude' },
+  { label: 'Codex', agent: 'codex' },
+  { label: 'Shell', agent: null }
 ];
 
 const CHAT_KINDS: KindDef[] = [
-  { label: 'Claude', agent: 'claude', swatchColor: '#d97757' },
-  { label: 'Codex', agent: 'codex', swatchColor: COLORS.strong }
+  { label: 'Claude', agent: 'claude' },
+  { label: 'Codex', agent: 'codex' }
 ];
 
 const NewTilePage = () => {
@@ -50,6 +51,8 @@ const NewTilePage = () => {
   const { tiles } = useTiles(client, status);
   const { open, openChat, opening, error } = useOpenTile(client);
   const folders = React.useMemo(() => tileFolders(tiles), [tiles]);
+  const spaces = React.useMemo(() => listTileSpaces(tiles), [tiles]);
+  const [spaceId, setSpaceId] = React.useState<string | null>(null);
   const chatSupported = caps.has('chat.open');
   const [chatMode, setChatMode] = React.useState(true);
   const [folder, setFolder] = React.useState('');
@@ -83,13 +86,13 @@ const NewTilePage = () => {
   };
 
   const openTerminalTile = async (resume?: string) => {
-    const tile = await open(cwd, terminalAgent, resume);
+    const tile = await open(cwd, terminalAgent, resume, spaceId);
     if (!tile) return;
     router.replace({ pathname: '/terminal', params: { ...terminalParams(host, tile), agent: terminalAgent ?? tile.agent ?? '' } });
   };
 
   const openChatTile = async (resume?: string) => {
-    const tile = await openChat(cwd, chatAgent, resume);
+    const tile = await openChat(cwd, chatAgent, resume, spaceId);
     if (!tile) return;
     router.replace({ pathname: '/terminal', params: terminalParams(host, tile) });
   };
@@ -132,13 +135,23 @@ const NewTilePage = () => {
               <KindOption
                 key={kind.label}
                 label={kind.label}
-                swatchColor={kind.swatchColor}
-                swatchText={kind.swatchText}
+                agent={kind.agent}
                 selected={agent === kind.agent}
                 onPress={() => selectKind(kind.agent)}
               />
             ))}
           </View>
+          {spaces.length > 1 && (
+            <>
+              <SectionLabel label="Space" />
+              <View style={styles.spaces}>
+                <Chip label="Current" selected={spaceId === null} onPress={() => setSpaceId(null)} />
+                {spaces.map((space) => (
+                  <Chip key={space.key} label={space.label} selected={spaceId === space.key} onPress={() => setSpaceId(space.key)} />
+                ))}
+              </View>
+            </>
+          )}
           <SectionLabel label="Folder" />
           <View style={styles.search}>
             <Feather name="search" size={16} color={COLORS.dim} />

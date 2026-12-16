@@ -41,12 +41,13 @@ export const useOpenTile = (client: PanoramaClient | null) => {
   };
 
   const open = React.useCallback(
-    (cwd: string, agent: string | null, resume?: string) =>
+    (cwd: string, agent: string | null, resume?: string, spaceId?: string | null) =>
       run(async () => {
         if (!client) return null;
         const params: Record<string, string> = { cwd };
         if (agent) params.agent = agent;
         if (agent && resume) params.resume = resume;
+        if (spaceId) params.spaceId = spaceId;
         const { tileId } = await client.request<{ tileId: string }>('tile.open', params);
         const tile = await waitForTile(client, tileId);
         if (!tile) throw new Error('The computer did not start the terminal in time.');
@@ -56,10 +57,12 @@ export const useOpenTile = (client: PanoramaClient | null) => {
   );
 
   const openChat = React.useCallback(
-    (cwd: string, agent: ConversationAgent, resume?: string) =>
+    (cwd: string, agent: ConversationAgent, resume?: string, spaceId?: string | null) =>
       run(async () => {
         if (!client) return null;
-        const params: ChatOpenParams = resume ? { cwd, agent, resume } : { cwd, agent };
+        const params: ChatOpenParams = { cwd, agent };
+        if (resume) params.resume = resume;
+        if (spaceId) params.spaceId = spaceId;
         const { tileId } = await wave2Service.openChat(client, params);
         const tile = await waitForTile(client, tileId);
         if (!tile) throw new Error('The computer did not start the chat in time.');

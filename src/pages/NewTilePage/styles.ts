@@ -15,6 +15,11 @@ export default StyleSheet.create({
     flexDirection: 'row',
     gap: 8
   },
+  spaces: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8
+  },
   search: {
     alignItems: 'center',
     backgroundColor: COLORS.raised,

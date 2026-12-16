@@ -53,10 +53,8 @@ export default StyleSheet.create({
   },
   toolbar: {
     flexDirection: 'row',
-    alignItems: 'center'
-  },
-  toolbarSpaces: {
-    flex: 1
+    alignItems: 'center',
+    justifyContent: 'flex-end'
   },
   listClip: {
     borderRadius: 20,
