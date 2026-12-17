@@ -38,6 +38,7 @@
     "plugins": [
       "./plugins/withCmakeStagingDir",
       "./plugins/withReleaseSigning",
+      "./plugins/withVersionCodeFromEnv",
       "expo-router",
       "expo-secure-store",
       [
