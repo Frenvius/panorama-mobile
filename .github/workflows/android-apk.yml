@@ -118,7 +118,7 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.frenvius.panorama.mobile
-          releaseFiles: D:\pmb\android\app\build\outputs\bundle\release\app-release.aab
+          releaseFiles: D:/pmb/android/app/build/outputs/bundle/release/app-release.aab
           releaseName: ${{ github.ref_name }}
           track: ${{ vars.PLAY_TRACK || 'internal' }}
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
