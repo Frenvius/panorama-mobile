@@ -13,6 +13,7 @@ export default StyleSheet.create({
   },
   kinds: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8
   },
   spaces: {

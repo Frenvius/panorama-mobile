@@ -21,9 +21,18 @@ import { useOpenTile } from '~/usecase/hooks/useOpenTile';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
 import { useChatTargets } from '~/usecase/hooks/useChatTargets';
 import { useConversations } from '~/usecase/hooks/useConversations';
+import { useDirCompletions } from '~/usecase/hooks/useDirCompletions';
 import { useHosts } from '~/usecase/context/HostsContext';
 import ConversationSheet from '~/components/Chat/ConversationSheet';
-import { tileFolders, folderLabel, matchFolders, listTileSpaces, terminalParams } from '~/usecase/converter/tile.converter';
+import {
+  tileFolders,
+  folderLabel,
+  matchFolders,
+  pathSeparator,
+  listTileSpaces,
+  terminalParams,
+  trimTrailingSeparator
+} from '~/usecase/converter/tile.converter';
 
 import styles from './styles';
 
@@ -60,11 +69,12 @@ const NewTilePage = () => {
   const [terminalAgent, setTerminalAgent] = React.useState<ConversationAgent | null>(null);
   const [conversationsOpen, setConversationsOpen] = React.useState(false);
   const isChat = chatSupported && chatMode;
-  const cwd = (folder || folders[0] || '').trim();
+  const cwd = trimTrailingSeparator((folder || folders[0] || '').trim());
   const agent = isChat ? chatKind.agent : terminalAgent;
   const canContinue = Boolean(agent && cwd);
   const conversations = useConversations(client, cwd && agent ? { cwd, agent } : null);
   const visibleFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
+  const completions = useDirCompletions(client, caps.has('fs.dirs'), query.trim());
   const kindLabel = KINDS.find((kind) => kind.agent === terminalAgent)?.label ?? 'Shell';
   const hostObj = hosts.find((h) => h.id === host);
   const hostName = hostObj?.displayName || hostObj?.name || '';
@@ -122,6 +132,8 @@ const NewTilePage = () => {
 
   const clearFolder = () => typeFolder('');
 
+  const drillInto = (dir: string) => typeFolder(`${dir}${pathSeparator(folder)}`);
+
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -169,6 +181,13 @@ const NewTilePage = () => {
               </Pressable>
             )}
           </View>
+          {completions.length > 0 && (
+            <ListGroup>
+              {completions.map((dir, idx) => (
+                <FolderRow key={dir} path={dir} selected={false} last={idx === completions.length - 1} onSelect={drillInto} />
+              ))}
+            </ListGroup>
+          )}
           {visibleFolders.length > 0 && (
             <ListGroup>
               {visibleFolders.map((path, idx) => (
@@ -182,8 +201,8 @@ const NewTilePage = () => {
               ))}
             </ListGroup>
           )}
-          {folders.length > 0 && visibleFolders.length === 0 && (
-            <Text style={styles.empty}>No recent folder matches. Open uses the path as typed.</Text>
+          {query.trim().length > 0 && visibleFolders.length === 0 && completions.length === 0 && (
+            <Text style={styles.empty}>No matching folders. Open uses the path as typed.</Text>
           )}
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>

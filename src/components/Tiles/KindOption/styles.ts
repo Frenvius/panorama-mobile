@@ -9,11 +9,13 @@ export default StyleSheet.create({
     borderColor: COLORS.border,
     borderRadius: 20,
     borderWidth: 1,
-    flex: 1,
+    flexBasis: '22%',
     flexDirection: 'column',
-    gap: 10,
+    flexGrow: 1,
+    gap: 8,
     height: 92,
-    justifyContent: 'center'
+    justifyContent: 'center',
+    paddingHorizontal: 8
   },
   selected: {
     backgroundColor: COLORS.busyBg,
@@ -37,8 +39,10 @@ export default StyleSheet.create({
   },
   label: {
     color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '500'
+    fontSize: 13,
+    fontWeight: '500',
+    lineHeight: 16,
+    textAlign: 'center'
   },
   selectedLabel: {
     color: COLORS.strong

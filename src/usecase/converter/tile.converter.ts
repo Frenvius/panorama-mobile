@@ -151,6 +151,11 @@ export const matchFolders = (folders: string[], query: string): string[] => {
   return folders.filter((path) => path.toLowerCase().includes(needle));
 };
 
+export const trimTrailingSeparator = (path: string): string =>
+  /^[A-Za-z]:[\\/]$|^\/$/.test(path) ? path : path.replace(/[\\/]+$/, '');
+
+export const pathSeparator = (path: string): string => (path.includes('\\') ? '\\' : '/');
+
 export const tileContextLabel = (tile: RemoteTile, multiSpace: boolean): string | null => {
   const parts: string[] = [];
   if (tile.group?.title) parts.push(tile.group.title);

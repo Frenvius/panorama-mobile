@@ -26,7 +26,7 @@ const KindOption = ({ label, agent, selected, onPress }: KindOptionProps) => (
         <Text style={styles.swatchText}>$_</Text>
       </View>
     )}
-    <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
+    <Text style={[styles.label, selected && styles.selectedLabel]} numberOfLines={2}>{label}</Text>
   </Pressable>
 );
 

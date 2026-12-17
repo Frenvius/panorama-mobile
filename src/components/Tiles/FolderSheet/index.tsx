@@ -7,7 +7,7 @@ import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { COLORS } from '~/usecase/util/constants';
 import FolderRow from '~/components/Tiles/FolderRow';
 import BottomSheet from '~/components/commons/BottomSheet';
-import { matchFolders } from '~/usecase/converter/tile.converter';
+import { matchFolders, pathSeparator, trimTrailingSeparator } from '~/usecase/converter/tile.converter';
 import { useDirCompletions } from '~/usecase/hooks/useDirCompletions';
 
 import styles from './styles';
@@ -22,13 +22,11 @@ interface FolderSheetProps {
   client: PanoramaClient | null;
 }
 
-const trimTrailingSeparator = (path: string): string => (/^[A-Za-z]:[\\/]$|^\/$/.test(path) ? path : path.replace(/[\\/]+$/, ''));
-
 const FolderSheet = ({ visible, client, canComplete, folders, value, onClose, onChange }: FolderSheetProps) => {
   const [query, setQuery] = React.useState('');
   const typedPath = trimTrailingSeparator(query.trim());
   const completions = useDirCompletions(client, canComplete && visible, query.trim());
-  const separator = query.includes('\\') ? '\\' : '/';
+  const separator = pathSeparator(query);
   const visibleFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
   const canUseTyped = typedPath.length > 0 && !folders.includes(typedPath);
 
