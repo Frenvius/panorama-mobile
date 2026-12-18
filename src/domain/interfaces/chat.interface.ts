@@ -23,12 +23,19 @@ export interface ChatOpenResult {
   tileId: string;
 }
 
+export interface SentFile {
+  target?: string;
+  ref: string;
+  name: string;
+  image: boolean;
+}
+
 export type ChatItem =
   | { id: string; kind: 'user'; text: string; parent?: string | null }
-  | { id: string; kind: 'assistant'; text: string }
+  | { id: string; kind: 'assistant'; text: string; files?: SentFile[] }
   | { id: string; kind: 'notice'; text: string }
   | { id: string; kind: 'image'; ref: string }
-  | { id: string; kind: 'tool'; toolUseId: string; name: string; summary: string; detail?: string }
+  | { id: string; kind: 'tool'; toolUseId: string; name: string; summary: string; detail?: string; files?: SentFile[] }
   | { id: string; kind: 'toolResult'; toolUseId: string; isError: boolean; output?: string; images?: string[] };
 
 export type LivePhase = 'idle' | 'thinking' | 'text' | 'tool';
@@ -118,6 +125,7 @@ export interface ToolEntry {
   kind: 'tool';
   name: string;
   detail: string;
+  files: SentFile[];
   images: string[];
   output: string;
   summary: string;
@@ -126,4 +134,4 @@ export interface ToolEntry {
 
 export type ImageEntry = { id: string; kind: 'image'; refs: string[] };
 
-export type ChatEntry = { id: string; kind: 'user' | 'assistant' | 'notice'; text: string } | ToolEntry | ImageEntry;
+export type ChatEntry = { id: string; kind: 'user' | 'assistant' | 'notice'; text: string; files?: SentFile[] } | ToolEntry | ImageEntry;

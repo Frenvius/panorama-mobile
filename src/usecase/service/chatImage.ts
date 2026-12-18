@@ -10,6 +10,26 @@ interface ChatImageReply {
 const CACHE_LIMIT = 40;
 const cache = new Map<string, Promise<string>>();
 
+export const readChatChunks = async (
+  client: PanoramaClient,
+  tileId: string,
+  ref: string,
+  onChunk: (data: string) => void | Promise<void>
+): Promise<string> => {
+  let offset = 0;
+  let total = 1;
+  let mime = 'application/octet-stream';
+  while (offset < total) {
+    const reply = await client.request<ChatImageReply>('chat.image', { tileId, ref, offset });
+    mime = reply.mime;
+    total = reply.total;
+    if (!reply.data && offset < total) throw new Error('chunk was empty');
+    await onChunk(reply.data);
+    offset += reply.data.length;
+  }
+  return mime;
+};
+
 export const fetchChatImage = (client: PanoramaClient, tileId: string, ref: string): Promise<string> => {
   const key = `${tileId}|${ref}`;
   const hit = cache.get(key);
@@ -17,17 +37,9 @@ export const fetchChatImage = (client: PanoramaClient, tileId: string, ref: stri
 
   const promise = (async () => {
     let accumulated = '';
-    let offset = 0;
-    let total = 1;
-    let mime = 'image/png';
-    while (offset < total) {
-      const reply = await client.request<ChatImageReply>('chat.image', { tileId, ref, offset });
-      mime = reply.mime;
-      total = reply.total;
-      if (!reply.data && offset < total) throw new Error('image chunk was empty');
-      accumulated += reply.data;
-      offset += reply.data.length;
-    }
+    const mime = await readChatChunks(client, tileId, ref, (data) => {
+      accumulated += data;
+    });
     return `data:${mime};base64,${accumulated}`;
   })();
 

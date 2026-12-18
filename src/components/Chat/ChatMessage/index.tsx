@@ -1,4 +1,5 @@
 import type { GestureResponderEvent } from 'react-native';
+import type { SentFile } from '~/domain/interfaces/chat.interface';
 
 import React from 'react';
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -15,9 +16,10 @@ const DOUBLE_TAP_MS = 300;
 interface ChatMessageProps {
   text: string;
   fromUser: boolean;
+  files?: SentFile[];
 }
 
-const ChatMessage = ({ text, fromUser }: ChatMessageProps) => {
+const ChatMessage = ({ text, fromUser, files }: ChatMessageProps) => {
   const { prefs } = usePrefs();
   const [selecting, setSelecting] = React.useState(false);
   const { copied, copy } = useCopyText();
@@ -45,7 +47,7 @@ const ChatMessage = ({ text, fromUser }: ChatMessageProps) => {
           <View style={styles.user}>
             <Text selectable style={[styles.prose, styles.userProse, { fontSize: prefs.chatFontSize, lineHeight: prefs.chatFontSize * 20 / 15 }]}>{text}</Text>
           </View>
-        ) : <Markdown text={text} />}
+        ) : <Markdown text={text} files={files} />}
       </View>
       <CopyFeedback visible={copied} />
       <Modal visible={selecting} animationType="slide" onRequestClose={() => setSelecting(false)}>

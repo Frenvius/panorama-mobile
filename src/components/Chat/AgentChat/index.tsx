@@ -29,7 +29,7 @@ const renderEntry: ListRenderItem<ChatEntry> = ({ item }) => {
   if (item.kind === 'tool') return <ToolLine tool={item} />;
   if (item.kind === 'notice') return <ChatNotice text={item.text} />;
   if (item.kind === 'image') return <ImageStrip refs={item.refs} fromUser />;
-  return <ChatMessage text={item.text} fromUser={item.kind === 'user'} />;
+  return <ChatMessage text={item.text} fromUser={item.kind === 'user'} files={item.files} />;
 };
 
 const entryKey = (entry: ChatEntry) => entry.id;

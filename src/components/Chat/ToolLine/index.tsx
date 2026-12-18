@@ -6,6 +6,7 @@ import { View, Text, Pressable } from 'react-native';
 import { COLORS } from '~/usecase/util/constants';
 import { usePrefs } from '~/usecase/context/PrefsContext';
 import ImageStrip from '~/components/Chat/ImageStrip';
+import SentFiles from '~/components/Chat/SentFiles';
 
 import styles from './styles';
 
@@ -32,6 +33,8 @@ const ToolLine = ({ tool }: ToolLineProps) => {
   const hasDel = typeof (tool as { del?: number }).del === 'number';
   const addCount = (tool as { add?: number }).add;
   const delCount = (tool as { del?: number }).del;
+
+  if (tool.files.length > 0) return <SentFiles files={tool.files} summary={tool.summary} scale={scale} />;
 
   return (
     <Pressable onPress={toggle} disabled={!expandable} style={styles.tool}>

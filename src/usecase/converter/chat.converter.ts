@@ -61,6 +61,7 @@ export const toChatEntries = (items: ChatItem[]): ChatEntry[] => {
         summary: item.summary,
         detail: item.detail ?? '',
         output: result?.output ?? '',
+        files: item.files ?? [],
         images: result?.images ?? []
       }
     ];

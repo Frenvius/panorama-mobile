@@ -7,6 +7,7 @@ import { View, Text } from 'react-native';
 import CodeBlock from '~/components/Chat/CodeBlock';
 import MarkdownTable from '~/components/Chat/Markdown/MarkdownTable';
 import MarkdownInline from '~/components/Chat/Markdown/MarkdownInline';
+import MarkdownParagraph from '~/components/Chat/Markdown/MarkdownParagraph';
 import { asMarkedTokens } from '~/usecase/converter/markdown.converter';
 
 import styles from './styles';
@@ -36,9 +37,11 @@ const MarkdownBlock = ({ token }: MarkdownBlockProps) => {
       return <View style={styles.hr} />;
     case 'paragraph':
     case 'text':
-      return (
+      return token.tokens ? (
+        <MarkdownParagraph tokens={asMarkedTokens(token.tokens)} scale={scale} />
+      ) : (
         <Text selectable style={[styles.prose, { fontSize: 15 * scale, lineHeight: 22 * scale }]}>
-          {token.tokens ? <MarkdownInline tokens={asMarkedTokens(token.tokens)} /> : token.text}
+          {token.text}
         </Text>
       );
     case 'heading':

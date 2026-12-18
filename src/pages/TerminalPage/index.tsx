@@ -1,3 +1,4 @@
+import type { SentFile } from '~/domain/interfaces/chat.interface';
 import type { TileKind } from '~/domain/interfaces/tile.interface';
 import type { TermView } from '~/domain/interfaces/frame.interface';
 
@@ -13,7 +14,9 @@ import Chip from '~/components/commons/Chip';
 import KeyBar from '~/components/Terminal/KeyBar';
 import { useCaps } from '~/usecase/hooks/useCaps';
 import { useKeyboardInset } from '~/usecase/hooks/useKeyboardInset';
+import { openChatFile } from '~/usecase/service/chatFile';
 import { fetchChatImage } from '~/usecase/service/chatImage';
+import { ChatFileProvider } from '~/usecase/context/ChatFileContext';
 import { ChatImageProvider } from '~/usecase/context/ChatImageContext';
 import AccountChip from '~/components/Chat/AccountChip';
 import Composer from '~/components/Terminal/Composer';
@@ -85,6 +88,10 @@ const TerminalPage = () => {
   const chatImageLoader = React.useMemo<((ref: string) => Promise<string>) | null>(() => {
     if (!hasChatImage || !client) return null;
     return (ref: string) => fetchChatImage(client, tile, ref);
+  }, [hasChatImage, client, tile]);
+  const chatFileOpener = React.useMemo<((file: SentFile) => Promise<void>) | null>(() => {
+    if (!hasChatImage || !client) return null;
+    return (file: SentFile) => openChatFile(client, tile, file);
   }, [hasChatImage, client, tile]);
 
   const promptSent = React.useRef(false);
@@ -313,9 +320,11 @@ const TerminalPage = () => {
         )}
       </ScrollView>
       {showChat ? (
-        <ChatImageProvider loader={chatImageLoader}>
-          <AgentChat chat={chat} agent={agent} onOpenTerminal={isChatTile ? undefined : openTerminal} />
-        </ChatImageProvider>
+        <ChatFileProvider opener={chatFileOpener}>
+          <ChatImageProvider loader={chatImageLoader}>
+            <AgentChat chat={chat} agent={agent} onOpenTerminal={isChatTile ? undefined : openTerminal} />
+          </ChatImageProvider>
+        </ChatFileProvider>
       ) : (
         <TerminalView client={client} tileId={tile} view={view} />
       )}
