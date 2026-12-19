@@ -8,10 +8,14 @@ export const concatBytes = (...parts: Uint8Array[]): Uint8Array => {
   return out;
 };
 
+const BINARY_SLICE = 0x8000;
+
 export const toBase64 = (bytes: Uint8Array): string => {
-  let binary = '';
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary);
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += BINARY_SLICE) {
+    parts.push(String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + BINARY_SLICE))));
+  }
+  return btoa(parts.join(''));
 };
 
 export const fromBase64 = (b64: string): Uint8Array => {

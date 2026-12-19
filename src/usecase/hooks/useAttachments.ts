@@ -8,13 +8,19 @@ import { pickFile } from '~/adapter/media/file.picker';
 import { pickImages } from '~/adapter/media/image.picker';
 import { toBase64 } from '~/adapter/codec/byte.codec';
 import { getDraft, patchDraft } from '~/usecase/store/drafts';
+import { endUpload, getUploadProgress, setUploadProgress, subscribeUploads } from '~/usecase/store/uploads';
 import { keepAttachment, dropAttachment, readImageBase64, attachmentExists } from '~/adapter/storage/drafts.storage';
 
 const MAX_IMAGES = 4;
 const MAX_FILES = 4;
 const CHUNK_SIZE = 512 * 1024;
 
-const uploadFileChunked = async (client: PanoramaClient, tileId: string, file: PickedFile): Promise<string> => {
+const uploadFileChunked = async (
+  client: PanoramaClient,
+  tileId: string,
+  file: PickedFile,
+  onChunk: (byteCount: number) => void
+): Promise<string> => {
   const f = new FSFile(file.uri);
   const handle = f.open(FileMode.ReadOnly);
   try {
@@ -35,6 +41,7 @@ const uploadFileChunked = async (client: PanoramaClient, tileId: string, file: P
         if (!isLast) params.more = true;
         await client.request('agent.attach', params);
       }
+      onChunk(bytes.length);
     }
     return path;
   } finally {
@@ -59,6 +66,8 @@ export const useAttachments = (client: PanoramaClient | null, tileId: string, dr
   const [images, setImages] = React.useState<PickedImage[]>(() => restoreImages(draftKey));
   const [files, setFiles] = React.useState<PickedFile[]>(() => restoreFiles(draftKey));
   const [error, setError] = React.useState<string | null>(null);
+  const readProgress = React.useCallback(() => getUploadProgress(draftKey), [draftKey]);
+  const uploadProgress = React.useSyncExternalStore(subscribeUploads, readProgress, readProgress);
 
   const addImage = React.useCallback(async (source: ImageSource) => {
     try {
@@ -118,23 +127,35 @@ export const useAttachments = (client: PanoramaClient | null, tileId: string, dr
 
   const upload = React.useCallback(async (attachments?: PickedAttachments): Promise<{ images: string[]; files: string[] }> => {
     if (!client) throw new Error('Not connected');
+    if (getUploadProgress(draftKey) !== null) throw new Error('Upload already in progress');
     const picked = attachments ?? { images, files };
-    const imagePaths: string[] = [];
-    for (const image of picked.images) {
-      const saved = await client.request<{ path: string }>('agent.attach', {
-        tileId,
-        data: image.base64,
-        mime: image.mime
-      });
-      imagePaths.push(saved.path);
+    const totalBytes = picked.files.reduce((sum, file) => sum + file.size, 0);
+    let sentBytes = 0;
+    const trackChunk = (byteCount: number) => {
+      sentBytes += byteCount;
+      if (totalBytes > 0) setUploadProgress(draftKey, Math.min(sentBytes / totalBytes, 1));
+    };
+    setUploadProgress(draftKey, 0);
+    try {
+      const imagePaths: string[] = [];
+      for (const image of picked.images) {
+        const saved = await client.request<{ path: string }>('agent.attach', {
+          tileId,
+          data: image.base64,
+          mime: image.mime
+        });
+        imagePaths.push(saved.path);
+      }
+      const filePaths: string[] = [];
+      for (const file of picked.files) {
+        const path = await uploadFileChunked(client, tileId, file, trackChunk);
+        filePaths.push(path);
+      }
+      return { images: imagePaths, files: filePaths };
+    } finally {
+      endUpload(draftKey);
     }
-    const filePaths: string[] = [];
-    for (const file of picked.files) {
-      const path = await uploadFileChunked(client, tileId, file);
-      filePaths.push(path);
-    }
-    return { images: imagePaths, files: filePaths };
-  }, [client, tileId, images, files]);
+  }, [client, tileId, draftKey, images, files]);
 
-  return { images, files, error, addImage, addFile, removeImage, removeFile, clear, detach, restore, upload };
+  return { images, files, error, uploadProgress, addImage, addFile, removeImage, removeFile, clear, detach, restore, upload };
 };

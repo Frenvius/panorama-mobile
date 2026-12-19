@@ -114,6 +114,7 @@ const HomeComposer = ({ hostId }: HomeComposerProps) => {
           images: attachments.images,
           model: null,
           effort: null,
+          uploadProgress: attachments.uploadProgress,
           onAddFile: attachments.addFile,
           onAddImage: attachments.addImage,
           onRemoveFile: attachments.removeFile,

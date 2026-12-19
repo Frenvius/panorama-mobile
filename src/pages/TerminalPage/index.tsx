@@ -78,7 +78,7 @@ const TerminalPage = () => {
   const modifierRef = React.useRef(modifiers);
   useMarkTileRead(host, tile, tiles);
   const agentIsClaude = (agent || currentTile?.agent) === 'claude';
-  const { images, files, error: attachError, addImage, addFile, removeImage, removeFile, clear: clearAttachments, restore: restoreAttachments, upload } = useAttachments(client, tile, draftKey);
+  const { images, files, error: attachError, uploadProgress, addImage, addFile, removeImage, removeFile, clear: clearAttachments, restore: restoreAttachments, upload } = useAttachments(client, tile, draftKey);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
   const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
   const conversations = useConversations(agentIsClaude ? client : null, agentIsClaude ? { tileId: tile } : null);
@@ -369,6 +369,7 @@ const TerminalPage = () => {
                   images,
                   model: chat.model,
                   effort: chat.effort,
+                  uploadProgress,
                   onAddFile: addFile,
                   onAddImage: addImage,
                   onRemoveFile: removeFile,

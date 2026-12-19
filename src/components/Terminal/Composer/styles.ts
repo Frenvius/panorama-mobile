@@ -62,6 +62,25 @@ export default StyleSheet.create({
     height: 36,
     width: 36
   },
+  upload: {
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingTop: 10
+  },
+  uploadLabel: {
+    color: COLORS.dim,
+    fontSize: 12
+  },
+  uploadTrack: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 2,
+    height: 4,
+    overflow: 'hidden'
+  },
+  uploadFill: {
+    backgroundColor: COLORS.accent,
+    height: '100%'
+  },
   layer: {
     ...StyleSheet.absoluteFill
   }

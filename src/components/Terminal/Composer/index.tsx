@@ -17,6 +17,7 @@ export interface ComposerAttachments {
   images: PickedImage[];
   model: string | null;
   effort: string | null;
+  uploadProgress: number | null;
   onAddFile: () => void;
   onRemoveFile: (uri: string) => void;
   onRemoveImage: (uri: string) => void;
@@ -52,7 +53,10 @@ const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputR
   const attachmentCount = (attachments?.images.length ?? 0) + (attachments?.files.length ?? 0);
   const canSend = text.trim().length > 0 || attachmentCount > 0;
   const showStop = Boolean(onStop) && !canSend;
-  const sendDisabled = !canSend || sending;
+  const uploadProgress = attachments?.uploadProgress ?? null;
+  const uploading = uploadProgress !== null;
+  const sendDisabled = !canSend || sending || uploading;
+  const uploadPercent = Math.round((uploadProgress ?? 0) * 100);
 
   const stopProgress = useTween(showStop ? 1 : 0);
   const sendOpacity = useTween(sendDisabled ? 0.4 : 1);
@@ -88,6 +92,14 @@ const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputR
 
   return (
     <View style={styles.wrapper}>
+      {uploading && (
+        <View style={styles.upload}>
+          <Text style={styles.uploadLabel}>Uploading {uploadPercent}%</Text>
+          <View style={styles.uploadTrack}>
+            <View style={[styles.uploadFill, { width: `${uploadPercent}%` }]} />
+          </View>
+        </View>
+      )}
       {attachments && attachmentCount > 0 && (
         <AttachmentStrip
           files={attachments.files}
