@@ -5,6 +5,7 @@ import { View, Text, Pressable, Vibration } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 import AgentLogo from '~/components/commons/AgentLogo';
+import BackgroundWorkList from '~/components/Tiles/BackgroundWorkList';
 import { COLORS, FONTS, isChatAgent } from '~/usecase/util/constants';
 import {
   tileIcon,
@@ -14,7 +15,8 @@ import {
   relativeTime,
   tileActivity,
   tileRowSubtitle,
-  tileStatusBadge
+  tileStatusBadge,
+  tileBackgroundWork
 } from '~/usecase/converter/tile.converter';
 
 import styles from './styles';
@@ -23,6 +25,7 @@ const baseName = (path: string | null | undefined): string | null =>
   path?.split(/[\\/]/).filter(Boolean).pop() ?? null;
 
 const LONG_PRESS_BUZZ_MS = 20;
+const BACKGROUND_PREVIEW = 3;
 
 const BADGE_BG: Record<string, string> = {
   [COLORS.warn]: COLORS.waitBg,
@@ -57,6 +60,7 @@ const TileRow = ({ tile, unread, onOpen, onLongPress, contextLabel, cardPosition
   const detail = tileActivity(tile) ?? preview;
   const age = relativeTime(tile.lastActivity, Date.now());
   const driftedLabel = tile.group?.drifted ? baseName(tile.cwd) : null;
+  const background = tile.alive ? tileBackgroundWork(tile) : [];
 
   const cardStyle = cardPosition === 'first' ? styles.rowCardFirst
     : cardPosition === 'middle' ? styles.rowCardMiddle
@@ -128,6 +132,7 @@ const TileRow = ({ tile, unread, onOpen, onLongPress, contextLabel, cardPosition
             {detail}
           </Text>
         ) : null}
+        {background.length > 0 && <BackgroundWorkList items={background} limit={BACKGROUND_PREVIEW} variant="compact" />}
         {contextLabel ? (
           <Text style={styles.context} numberOfLines={1}>
             {contextLabel}

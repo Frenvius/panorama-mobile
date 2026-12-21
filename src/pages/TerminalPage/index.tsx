@@ -26,9 +26,11 @@ import ContextRing from '~/components/Chat/ContextRing';
 import TerminalView from '~/components/Terminal/TerminalView';
 import QuickCommands from '~/components/Terminal/QuickCommands';
 import ConversationSheet from '~/components/Chat/ConversationSheet';
+import BackgroundSheet from '~/components/Terminal/BackgroundSheet';
 import AgentChat from '~/components/Chat/AgentChat';
 import type { QuickCommand } from '~/domain/interfaces/prefs.interface';
 import { useTiles } from '~/usecase/hooks/useTiles';
+import { backgroundSummary, tileBackgroundWork } from '~/usecase/converter/tile.converter';
 import { useMarkTileRead } from '~/usecase/hooks/useTileState';
 import { commandInput } from '~/usecase/converter/quickCommand.converter';
 import { useAgentChat } from '~/usecase/hooks/useAgentChat';
@@ -73,6 +75,9 @@ const TerminalPage = () => {
   const [usageOpen, setUsageOpen] = React.useState(false);
   const [commandsOpen, setCommandsOpen] = React.useState(false);
   const [conversationsOpen, setConversationsOpen] = React.useState(false);
+  const [backgroundOpen, setBackgroundOpen] = React.useState(false);
+  const background = currentTile?.alive ? tileBackgroundWork(currentTile) : [];
+  const backgroundLabel = backgroundSummary(background);
   const inputRef = React.useRef<React.ComponentRef<typeof TextInput>>(null);
   const [modifiers, setModifiers] = React.useState({ ctrl: 0, alt: 0, shift: 0 });
   const modifierRef = React.useRef(modifiers);
@@ -221,6 +226,8 @@ const TerminalPage = () => {
   };
   const closeUsage = () => setUsageOpen(false);
   const closeConversations = () => setConversationsOpen(false);
+  const openBackground = () => setBackgroundOpen(true);
+  const closeBackground = () => setBackgroundOpen(false);
   const pickConversation = (id: string) => { void sendPrompt(`/resume ${id}`); };
   const runCommand = (command: QuickCommand) => {
     setCommandsOpen(false);
@@ -266,6 +273,13 @@ const TerminalPage = () => {
         contentContainerStyle={styles.chipStrip}
         style={styles.chipStripScroll}
       >
+        {backgroundLabel && (
+          <Chip
+            label={backgroundLabel}
+            leading={<Feather name="cpu" size={14} color={COLORS.accent} />}
+            onPress={openBackground}
+          />
+        )}
         {tileAgent && (
           <AccountChip agent={tileAgent ?? ''} account={tileAccount} onPress={openUsage} />
         )}
@@ -343,6 +357,7 @@ const TerminalPage = () => {
         onClose={closeUsage}
         onRefresh={usage.refresh}
       />
+      <BackgroundSheet visible={backgroundOpen} items={background} onClose={closeBackground} />
       <ConversationSheet
         visible={conversationsOpen}
         loading={conversations.loading}

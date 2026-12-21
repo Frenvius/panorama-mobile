@@ -1,4 +1,4 @@
-import type { RemoteTile, TileGroup, TileGroupKind, TileSnippet } from '~/domain/interfaces/tile.interface';
+import type { RemoteTile, TileGroup, TileSnippet, TileGroupKind, BackgroundItem } from '~/domain/interfaces/tile.interface';
 
 import { COLORS } from '~/usecase/util/constants';
 
@@ -125,6 +125,33 @@ export const relativeTime = (ms: number | null | undefined, now: number): string
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
+};
+
+export const tileBackgroundWork = (tile: RemoteTile): BackgroundItem[] => {
+  const agents: BackgroundItem[] = (tile.subagents ?? []).map((agent) => ({
+    key: `agent-${agent.id}`,
+    kind: 'agent',
+    label: agent.description || agent.type || 'Subagent',
+    detail: [agent.type, agent.tool].filter(Boolean).join(' · ') || null,
+    startedAt: agent.startedAt ?? null
+  }));
+  const shells: BackgroundItem[] = (tile.shells ?? []).map((shell) => ({
+    key: `shell-${shell.id}`,
+    kind: 'shell',
+    label: shell.description || shell.command,
+    detail: shell.description ? shell.command : null,
+    startedAt: shell.startedAt ?? null
+  }));
+  return [...agents, ...shells];
+};
+
+const countLabel = (count: number, singular: string, plural: string): string | null =>
+  count > 0 ? `${count} ${count === 1 ? singular : plural}` : null;
+
+export const backgroundSummary = (items: BackgroundItem[]): string | null => {
+  const agents = items.filter((item) => item.kind === 'agent').length;
+  const parts = [countLabel(agents, 'agent', 'agents'), countLabel(items.length - agents, 'shell', 'shells')];
+  return parts.filter(Boolean).join(', ') || null;
 };
 
 const normalizeFolder = (path: string): string => path.replace(/\\/g, '/').replace(/\/+$/, '');

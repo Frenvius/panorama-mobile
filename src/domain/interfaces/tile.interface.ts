@@ -23,6 +23,32 @@ export interface TileWorker {
   taskTitle: string;
 }
 
+export interface TileSubagent {
+  id: string;
+  status: string;
+  description: string;
+  type?: string | null;
+  tool?: string | null;
+  startedAt?: number | null;
+}
+
+export interface TileShell {
+  id: string;
+  command: string;
+  startedAt?: number | null;
+  description?: string | null;
+}
+
+export type BackgroundKind = 'agent' | 'shell';
+
+export interface BackgroundItem {
+  key: string;
+  label: string;
+  kind: BackgroundKind;
+  detail: string | null;
+  startedAt: number | null;
+}
+
 export interface TileGroup {
   key: string;
   kind: TileGroupKind;
@@ -53,4 +79,6 @@ export interface RemoteTile {
   filePath?: string | null;
   group?: TileGroup | null;
   order?: number | null;
+  shells?: TileShell[];
+  subagents?: TileSubagent[];
 }
