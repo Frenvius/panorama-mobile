@@ -54,12 +54,12 @@ export default StyleSheet.create({
     color: COLORS.error,
     fontSize: 13
   },
-  toggle: {
-    alignItems: 'center',
-    paddingVertical: 8
+  more: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4
   },
-  toggleLabel: {
-    color: COLORS.dim,
+  moreLabel: {
+    color: COLORS.accent,
     fontSize: 13
   }
 });

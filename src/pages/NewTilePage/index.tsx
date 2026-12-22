@@ -15,6 +15,7 @@ import { COLORS } from '~/usecase/util/constants';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import FolderRow from '~/components/Tiles/FolderRow';
 import Chip from '~/components/commons/Chip';
+import Segmented from '~/components/commons/Segmented';
 import KindOption from '~/components/Tiles/KindOption';
 import { useCaps } from '~/usecase/hooks/useCaps';
 import { useOpenTile } from '~/usecase/hooks/useOpenTile';
@@ -25,6 +26,7 @@ import { useDirCompletions } from '~/usecase/hooks/useDirCompletions';
 import { useHosts } from '~/usecase/context/HostsContext';
 import ConversationSheet from '~/components/Chat/ConversationSheet';
 import {
+  sameFolder,
   tileFolders,
   folderLabel,
   matchFolders,
@@ -48,6 +50,13 @@ const KINDS: KindDef[] = [
 
 const kindKey = (kind: KindDef) => kind.model ?? kind.agent ?? 'shell';
 
+const RECENT_LIMIT = 6;
+
+const MODES = [
+  { value: 'chat', label: 'Chat' },
+  { value: 'terminal', label: 'Terminal' }
+];
+
 const NewTilePage = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -68,12 +77,16 @@ const NewTilePage = () => {
   const [chatKind, setChatKind] = React.useState<KindDef>(KINDS[0]);
   const [terminalAgent, setTerminalAgent] = React.useState<ConversationAgent | null>(null);
   const [conversationsOpen, setConversationsOpen] = React.useState(false);
+  const [showAllFolders, setShowAllFolders] = React.useState(false);
   const isChat = chatSupported && chatMode;
   const cwd = trimTrailingSeparator((folder || folders[0] || '').trim());
   const agent = isChat ? chatKind.agent : terminalAgent;
   const canContinue = Boolean(agent && cwd);
   const conversations = useConversations(client, cwd && agent ? { cwd, agent } : null);
-  const visibleFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
+  const searching = query.trim().length > 0;
+  const matchedFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
+  const visibleFolders = searching || showAllFolders ? matchedFolders : matchedFolders.slice(0, RECENT_LIMIT);
+  const hiddenFolderCount = matchedFolders.length - visibleFolders.length;
   const completions = useDirCompletions(client, caps.has('fs.dirs'), query.trim());
   const kindLabel = KINDS.find((kind) => kind.agent === terminalAgent)?.label ?? 'Shell';
   const hostObj = hosts.find((h) => h.id === host);
@@ -121,9 +134,9 @@ const NewTilePage = () => {
     void (isChat ? openChatTile(id) : openTerminalTile(id));
   };
 
-  const showChatMode = () => setChatMode(true);
+  const changeMode = (mode: string) => setChatMode(mode === 'chat');
 
-  const showTerminalMode = () => setChatMode(false);
+  const revealAllFolders = () => setShowAllFolders(true);
 
   const selectKind = (kind: KindDef) => {
     if (isChat) setChatKind(kind);
@@ -140,7 +153,8 @@ const NewTilePage = () => {
       <AppHeader title="New tile" subtitle={hostName} />
       <SheetSurface>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <SectionLabel label="Open" />
+          {chatSupported && <Segmented options={MODES} value={isChat ? 'chat' : 'terminal'} onChange={changeMode} />}
+          <SectionLabel label="Agent" />
           <View style={styles.kinds} accessibilityRole="radiogroup">
             {(isChat ? chatKinds : KINDS).map((kind) => (
               <KindOption
@@ -181,6 +195,7 @@ const NewTilePage = () => {
               </Pressable>
             )}
           </View>
+          {completions.length > 0 && <SectionLabel label="Subfolders" />}
           {completions.length > 0 && (
             <ListGroup>
               {completions.map((dir, idx) => (
@@ -188,20 +203,26 @@ const NewTilePage = () => {
               ))}
             </ListGroup>
           )}
+          {visibleFolders.length > 0 && <SectionLabel label={searching ? 'Matching folders' : 'Recent folders'} />}
           {visibleFolders.length > 0 && (
             <ListGroup>
               {visibleFolders.map((path, idx) => (
                 <FolderRow
                   key={path}
                   path={path}
-                  selected={path === cwd}
+                  selected={sameFolder(path, cwd)}
                   last={idx === visibleFolders.length - 1}
                   onSelect={pickFolder}
                 />
               ))}
             </ListGroup>
           )}
-          {query.trim().length > 0 && visibleFolders.length === 0 && completions.length === 0 && (
+          {hiddenFolderCount > 0 && (
+            <Pressable hitSlop={8} onPress={revealAllFolders} accessibilityRole="button" style={styles.more}>
+              <Text style={styles.moreLabel}>{`Show all ${matchedFolders.length} folders`}</Text>
+            </Pressable>
+          )}
+          {searching && visibleFolders.length === 0 && completions.length === 0 && (
             <Text style={styles.empty}>No matching folders. Open uses the path as typed.</Text>
           )}
         </ScrollView>
@@ -221,11 +242,6 @@ const NewTilePage = () => {
               disabled={opening}
               onPress={openConversations}
             />
-          )}
-          {chatSupported && (
-            <Pressable hitSlop={8} onPress={isChat ? showTerminalMode : showChatMode} accessibilityRole="button" style={styles.toggle}>
-              <Text style={styles.toggleLabel}>{isChat ? 'Open a terminal instead' : 'Open a chat instead'}</Text>
-            </Pressable>
           )}
         </View>
       </SheetSurface>
