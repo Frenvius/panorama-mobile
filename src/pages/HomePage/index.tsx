@@ -52,11 +52,7 @@ const HomeComposer = ({ hostId }: HomeComposerProps) => {
   const [folderSheetOpen, setFolderSheetOpen] = React.useState(false);
   const [customFolder, setCustomFolder] = React.useState<string | null>(null);
 
-  const currentFolder = (() => {
-    if (prefs.lastFolder && prefs.lastFolder === customFolder) return customFolder;
-    if (prefs.lastFolder && (folders.includes(prefs.lastFolder) || folders.length === 0)) return prefs.lastFolder;
-    return folders[0] ?? null;
-  })();
+  const currentFolder = customFolder ?? folders[0] ?? prefs.lastFolder ?? null;
 
   const cycleAgent = () => {
     const index = choices.findIndex((t) => t.key === target.key);
@@ -66,7 +62,7 @@ const HomeComposer = ({ hostId }: HomeComposerProps) => {
   const openFolderSheet = () => setFolderSheetOpen(true);
   const closeFolderSheet = () => setFolderSheetOpen(false);
   const chooseFolder = (folder: string) => {
-    setCustomFolder(folders.includes(folder) ? null : folder);
+    setCustomFolder(folder);
     setPrefs({ lastFolder: folder });
   };
 
@@ -78,6 +74,7 @@ const HomeComposer = ({ hostId }: HomeComposerProps) => {
       ? await openChat(currentFolder, { agent: target.agent, model: target.model })
       : await open(currentFolder, target.agent);
     if (!tile) return false;
+    setCustomFolder(null);
     setPendingPrompt(tile.tileId, attachments.detach());
     router.push({ pathname: '/terminal', params: { ...terminalParams(hostId, tile), prompt } });
     return true;

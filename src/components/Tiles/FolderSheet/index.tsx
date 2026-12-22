@@ -7,7 +7,7 @@ import { View, Text, TextInput, Pressable, ScrollView } from 'react-native';
 import { COLORS } from '~/usecase/util/constants';
 import FolderRow from '~/components/Tiles/FolderRow';
 import BottomSheet from '~/components/commons/BottomSheet';
-import { matchFolders, pathSeparator, trimTrailingSeparator } from '~/usecase/converter/tile.converter';
+import { sameFolder, matchFolders, pathSeparator, trimTrailingSeparator } from '~/usecase/converter/tile.converter';
 import { useDirCompletions } from '~/usecase/hooks/useDirCompletions';
 
 import styles from './styles';
@@ -28,7 +28,7 @@ const FolderSheet = ({ visible, client, canComplete, folders, value, onClose, on
   const completions = useDirCompletions(client, canComplete && visible, query.trim());
   const separator = pathSeparator(query);
   const visibleFolders = React.useMemo(() => matchFolders(folders, query), [folders, query]);
-  const canUseTyped = typedPath.length > 0 && !folders.includes(typedPath);
+  const canUseTyped = typedPath.length > 0 && !folders.some((folder) => sameFolder(folder, typedPath));
 
   const close = () => {
     setQuery('');
@@ -48,7 +48,7 @@ const FolderSheet = ({ visible, client, canComplete, folders, value, onClose, on
   const drillInto = (dir: string) => setQuery(`${dir}${separator}`);
 
   return (
-    <BottomSheet visible={visible} title="Run in" onClose={close}>
+    <BottomSheet visible={visible} title="Folder" onClose={close}>
       <View style={styles.search}>
         <Feather name="search" size={16} color={COLORS.dim} />
         <TextInput
@@ -92,7 +92,7 @@ const FolderSheet = ({ visible, client, canComplete, folders, value, onClose, on
           <FolderRow
             key={folder}
             path={folder}
-            selected={folder === value}
+            selected={sameFolder(folder, value)}
             last={index === visibleFolders.length - 1}
             onSelect={choose}
           />

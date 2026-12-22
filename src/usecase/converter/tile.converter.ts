@@ -156,15 +156,20 @@ export const backgroundSummary = (items: BackgroundItem[]): string | null => {
 
 const normalizeFolder = (path: string): string => path.replace(/\\/g, '/').replace(/\/+$/, '');
 
+export const sameFolder = (a: string | null | undefined, b: string | null | undefined): boolean =>
+  Boolean(a && b) && normalizeFolder(a!).toLowerCase() === normalizeFolder(b!).toLowerCase();
+
 export const tileFolders = (tiles: RemoteTile[]): string[] => {
-  const byKey = new Map<string, string>();
+  const latest = new Map<string, { folder: string; usedAt: number }>();
   for (const tile of tiles) {
-    if (tile.kind !== 'terminal' || !tile.cwd) continue;
+    if (tile.worker || !tile.cwd || (tile.kind !== 'terminal' && tile.kind !== 'chat')) continue;
     const folder = normalizeFolder(tile.cwd);
     const key = folder.toLowerCase();
-    if (!byKey.has(key)) byKey.set(key, folder);
+    const usedAt = tile.lastActivity ?? 0;
+    const seen = latest.get(key);
+    if (!seen || usedAt > seen.usedAt) latest.set(key, { folder, usedAt });
   }
-  return [...byKey.values()];
+  return [...latest.values()].sort((a, b) => b.usedAt - a.usedAt).map((entry) => entry.folder);
 };
 
 export const folderLabel = (path: string): { name: string; parent: string | null } => ({
