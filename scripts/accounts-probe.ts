@@ -55,6 +55,21 @@ const main = async () => {
     });
     check(`accounts.switch bad agent returns error (${badAgent.err})`, badAgent.ok === false);
 
+    const probePath = 'Z:/panorama-accounts-probe';
+    const projectIds = async (path: string, key: 'own' | 'inherited') =>
+      ((await call(conn, 'accounts.project', { path })).r?.[key] ?? {}) as Json;
+    try {
+      const setRes = await call(conn, 'accounts.setProject', { path: probePath, agent: 'claude', id: 'system' });
+      check('accounts.setProject ok', setRes.ok === true);
+      check('accounts.project returns the saved account', (await projectIds(probePath, 'own')).claude === 'system');
+      check('subfolders inherit the project account', (await projectIds(`${probePath}/sub`, 'inherited')).claude === 'system');
+      const unknown = await call(conn, 'accounts.setProject', { path: probePath, agent: 'claude', id: 'missing0' });
+      check(`accounts.setProject unknown account returns error (${unknown.err})`, unknown.ok === false);
+    } finally {
+      await call(conn, 'accounts.setProject', { path: probePath, agent: 'claude', id: null });
+    }
+    check('clearing the project account restores the default', (await projectIds(probePath, 'own')).claude === undefined);
+
     let renameRestored = false;
     if (claudeSystem) {
       const originalLabel = claudeSystem.label as string;

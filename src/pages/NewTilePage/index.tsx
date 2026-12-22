@@ -17,6 +17,7 @@ import FolderRow from '~/components/Tiles/FolderRow';
 import Chip from '~/components/commons/Chip';
 import Segmented from '~/components/commons/Segmented';
 import KindOption from '~/components/Tiles/KindOption';
+import ProjectAccountsSheet from '~/components/Tiles/ProjectAccountsSheet';
 import { useCaps } from '~/usecase/hooks/useCaps';
 import { useOpenTile } from '~/usecase/hooks/useOpenTile';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
@@ -77,10 +78,12 @@ const NewTilePage = () => {
   const [chatKind, setChatKind] = React.useState<KindDef>(KINDS[0]);
   const [terminalAgent, setTerminalAgent] = React.useState<ConversationAgent | null>(null);
   const [conversationsOpen, setConversationsOpen] = React.useState(false);
+  const [accountsOpen, setAccountsOpen] = React.useState(false);
   const [showAllFolders, setShowAllFolders] = React.useState(false);
   const isChat = chatSupported && chatMode;
   const cwd = trimTrailingSeparator((folder || folders[0] || '').trim());
   const agent = isChat ? chatKind.agent : terminalAgent;
+  const canSetAccounts = Boolean(cwd) && caps.has('accounts.setProject');
   const canContinue = Boolean(agent && cwd);
   const conversations = useConversations(client, cwd && agent ? { cwd, agent } : null);
   const searching = query.trim().length > 0;
@@ -129,6 +132,10 @@ const NewTilePage = () => {
   };
 
   const closeConversations = () => setConversationsOpen(false);
+
+  const openAccounts = () => setAccountsOpen(true);
+
+  const closeAccounts = () => setAccountsOpen(false);
 
   const pickConversation = (id: string) => {
     void (isChat ? openChatTile(id) : openTerminalTile(id));
@@ -243,8 +250,24 @@ const NewTilePage = () => {
               onPress={openConversations}
             />
           )}
+          {canSetAccounts && (
+            <PillButton
+              variant="ghost"
+              label="Default accounts"
+              disabled={opening}
+              onPress={openAccounts}
+            />
+          )}
         </View>
       </SheetSurface>
+      <ProjectAccountsSheet
+        path={cwd}
+        client={client}
+        status={status}
+        visible={accountsOpen}
+        onClose={closeAccounts}
+        folderName={folderLabel(cwd).name}
+      />
       <ConversationSheet
         visible={conversationsOpen}
         loading={conversations.loading}

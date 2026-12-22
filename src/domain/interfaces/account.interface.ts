@@ -13,6 +13,16 @@ export interface AccountList {
   liveAgy: string | null;
 }
 
+export type AccountAgent = 'claude' | 'codex' | 'antigravity';
+
+export type ProjectAccountIds = Partial<Record<AccountAgent, string>>;
+
+export interface ProjectAccounts {
+  path: string;
+  own: ProjectAccountIds;
+  inherited: ProjectAccountIds;
+}
+
 export interface TileAccount {
   id: string;
   label: string;
