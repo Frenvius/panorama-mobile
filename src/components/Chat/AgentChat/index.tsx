@@ -38,7 +38,7 @@ const PIN_THRESHOLD = 24;
 const KEEP_READING_POSITION = { minIndexForVisible: 0, autoscrollToTopThreshold: PIN_THRESHOLD };
 
 const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
-  const { entries, live, status, prompt, error, loaded, busy, compacting, answer, queue } = chat;
+  const { entries, live, status, prompt, error, loaded, busy, compacting, hook, answer, queue } = chat;
   const listRef = React.useRef<FlatList<ChatEntry>>(null);
   const [following, setFollowing] = React.useState(true);
   const newestFirst = React.useMemo(() => [...entries].reverse(), [entries]);
@@ -63,13 +63,15 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
 
   const answerPrompt = (value: PromptAnswer) => (prompt ? answer(prompt, value) : Promise.resolve());
 
+  const activityLabel = compacting ? 'Compacting conversation' : hook ? `Running ${hook} hook` : 'Working';
+
   const renderActivity = () => {
     if (!busy) return undefined;
-    if (live && !compacting) return <LiveBlock live={live} />;
+    if (live && !compacting && !hook) return <LiveBlock live={live} />;
     return (
       <View style={styles.working}>
         <ActivityIndicator size="small" color={COLORS.dim} />
-        <Text style={styles.workingLabel}>{compacting ? 'Compacting conversation' : 'Working'}</Text>
+        <Text style={styles.workingLabel}>{activityLabel}</Text>
       </View>
     );
   };
