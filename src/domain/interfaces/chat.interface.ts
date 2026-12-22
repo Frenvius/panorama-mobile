@@ -141,3 +141,7 @@ export interface ToolEntry {
 export type ImageEntry = { id: string; kind: 'image'; refs: string[] };
 
 export type ChatEntry = { id: string; kind: 'user' | 'assistant' | 'notice'; text: string; files?: SentFile[] } | ToolEntry | ImageEntry;
+
+export type ToolGroupEntry = { id: string; kind: 'toolGroup'; tools: ToolEntry[] };
+
+export type ChatRow = ChatEntry | ToolGroupEntry;

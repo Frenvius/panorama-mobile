@@ -1,12 +1,13 @@
 import type { ListRenderItem, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import type { AgentChatState } from '~/usecase/hooks/useAgentChat';
-import type { ChatEntry, PromptAnswer } from '~/domain/interfaces/chat.interface';
+import type { ChatRow, PromptAnswer } from '~/domain/interfaces/chat.interface';
 
 import React from 'react';
 import { View, Text, FlatList, Pressable, ActivityIndicator } from 'react-native';
 
 import pageStyles from '~/styles/page.styles';
 import ToolLine from '~/components/Chat/ToolLine';
+import ToolGroup from '~/components/Chat/ToolGroup';
 import LiveBlock from '~/components/Chat/LiveBlock';
 import LatestPill from '~/components/Chat/LatestPill';
 import PromptCard from '~/components/Chat/PromptCard';
@@ -16,6 +17,7 @@ import ChatMessage from '~/components/Chat/ChatMessage';
 import QueuedMessages from '~/components/Chat/QueuedMessages';
 import { COLORS, agentLabel } from '~/usecase/util/constants';
 import { useChatFeedback } from '~/usecase/hooks/useChatFeedback';
+import { groupToolRuns } from '~/usecase/converter/toolGroup.converter';
 
 import styles from './styles';
 
@@ -25,23 +27,24 @@ interface AgentChatProps {
   onOpenTerminal?: () => void;
 }
 
-const renderEntry: ListRenderItem<ChatEntry> = ({ item }) => {
+const renderEntry: ListRenderItem<ChatRow> = ({ item }) => {
+  if (item.kind === 'toolGroup') return <ToolGroup group={item} />;
   if (item.kind === 'tool') return <ToolLine tool={item} />;
   if (item.kind === 'notice') return <ChatNotice text={item.text} />;
   if (item.kind === 'image') return <ImageStrip refs={item.refs} fromUser />;
   return <ChatMessage text={item.text} fromUser={item.kind === 'user'} files={item.files} />;
 };
 
-const entryKey = (entry: ChatEntry) => entry.id;
+const entryKey = (entry: ChatRow) => entry.id;
 
 const PIN_THRESHOLD = 24;
 const KEEP_READING_POSITION = { minIndexForVisible: 0, autoscrollToTopThreshold: PIN_THRESHOLD };
 
 const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
   const { entries, live, status, prompt, error, loaded, busy, compacting, hook, answer, queue } = chat;
-  const listRef = React.useRef<FlatList<ChatEntry>>(null);
+  const listRef = React.useRef<FlatList<ChatRow>>(null);
   const [following, setFollowing] = React.useState(true);
-  const newestFirst = React.useMemo(() => [...entries].reverse(), [entries]);
+  const newestFirst = React.useMemo(() => groupToolRuns(entries).reverse(), [entries]);
   const unseen = useChatFeedback({ lastEntryId: entries.at(-1)?.id, busy, status, following });
 
   const trackPin = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
