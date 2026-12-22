@@ -11,6 +11,11 @@ import { getDraft, patchDraft } from '~/usecase/store/drafts';
 import { endUpload, getUploadProgress, setUploadProgress, subscribeUploads } from '~/usecase/store/uploads';
 import { keepAttachment, dropAttachment, readImageBase64, attachmentExists } from '~/adapter/storage/drafts.storage';
 
+interface SentMessage {
+  text: string;
+  attachments: PickedAttachments;
+}
+
 const MAX_IMAGES = 4;
 const MAX_FILES = 4;
 const CHUNK_SIZE = 512 * 1024;
@@ -66,6 +71,7 @@ export const useAttachments = (client: PanoramaClient | null, tileId: string, dr
   const [images, setImages] = React.useState<PickedImage[]>(() => restoreImages(draftKey));
   const [files, setFiles] = React.useState<PickedFile[]>(() => restoreFiles(draftKey));
   const [error, setError] = React.useState<string | null>(null);
+  const sentRef = React.useRef<SentMessage | null>(null);
   const readProgress = React.useCallback(() => getUploadProgress(draftKey), [draftKey]);
   const uploadProgress = React.useSyncExternalStore(subscribeUploads, readProgress, readProgress);
 
@@ -119,6 +125,27 @@ export const useAttachments = (client: PanoramaClient | null, tileId: string, dr
     setFiles((current) => [...attachments.files, ...current]);
   }, []);
 
+  const dropSent = React.useCallback(() => {
+    const sent = sentRef.current;
+    sentRef.current = null;
+    if (sent) [...sent.attachments.images, ...sent.attachments.files].forEach((attachment) => dropAttachment(attachment.uri));
+  }, []);
+
+  const keepSent = React.useCallback((text: string) => {
+    dropSent();
+    sentRef.current = { text, attachments: detach() };
+  }, [dropSent, detach]);
+
+  const takeBackSent = React.useCallback((takenText: string): string | null => {
+    const sent = sentRef.current;
+    if (!sent || !takenText.startsWith(sent.text)) return null;
+    sentRef.current = null;
+    restore(sent.attachments);
+    return sent.text;
+  }, [restore]);
+
+  React.useEffect(() => dropSent, [dropSent]);
+
   const clear = React.useCallback((attachments?: PickedAttachments) => {
     const picked = attachments ?? { images, files };
     [...picked.images, ...picked.files].forEach((attachment) => dropAttachment(attachment.uri));
@@ -157,5 +184,5 @@ export const useAttachments = (client: PanoramaClient | null, tileId: string, dr
     }
   }, [client, tileId, draftKey, images, files]);
 
-  return { images, files, error, uploadProgress, addImage, addFile, removeImage, removeFile, clear, detach, restore, upload };
+  return { images, files, error, uploadProgress, addImage, addFile, removeImage, removeFile, clear, detach, restore, upload, keepSent, takeBackSent };
 };

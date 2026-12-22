@@ -119,6 +119,11 @@ export interface ChatHistory {
   prompt?: Partial<AgentPrompt> | null;
 }
 
+export interface TakenBackPrompt {
+  text: string;
+  images: number;
+}
+
 export type ToolState = 'running' | 'ok' | 'error';
 
 export interface ToolEntry {

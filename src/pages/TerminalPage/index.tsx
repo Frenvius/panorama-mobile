@@ -1,4 +1,4 @@
-import type { SentFile } from '~/domain/interfaces/chat.interface';
+import type { SentFile, TakenBackPrompt } from '~/domain/interfaces/chat.interface';
 import type { TileKind } from '~/domain/interfaces/tile.interface';
 import type { TermView } from '~/domain/interfaces/frame.interface';
 
@@ -83,7 +83,7 @@ const TerminalPage = () => {
   const modifierRef = React.useRef(modifiers);
   useMarkTileRead(host, tile, tiles);
   const agentIsClaude = (agent || currentTile?.agent) === 'claude';
-  const { images, files, error: attachError, uploadProgress, addImage, addFile, removeImage, removeFile, clear: clearAttachments, restore: restoreAttachments, upload } = useAttachments(client, tile, draftKey);
+  const { images, files, error: attachError, uploadProgress, addImage, addFile, removeImage, removeFile, clear: clearAttachments, restore: restoreAttachments, upload, keepSent, takeBackSent } = useAttachments(client, tile, draftKey);
   const chat = useAgentChat(chatAvailable ? client : null, tile);
   const usage = useAgentUsage(chatAvailable ? client : null, status, tile);
   const conversations = useConversations(agentIsClaude ? client : null, agentIsClaude ? { tileId: tile } : null);
@@ -160,7 +160,7 @@ const TerminalPage = () => {
         if (agent) {
           const { images: imagePaths, files: filePaths } = await upload();
           await client.request('agent.send', { tileId: tile, text, images: imagePaths, files: filePaths });
-          clearAttachments();
+          keepSent(text);
         } else {
           await client.request('term.input', { tileId: tile, data: `${text}\r` });
         }
@@ -171,7 +171,7 @@ const TerminalPage = () => {
         return false;
       }
     },
-    [client, tile, agent, agentIsClaude, upload, clearAttachments, openConversations]
+    [client, tile, agent, agentIsClaude, upload, keepSent, openConversations]
   );
 
   const sendPrompt = async (text: string) => {
@@ -210,9 +210,21 @@ const TerminalPage = () => {
   }, [initialPrompt, chatAvailable, client, status, chat.loaded, chat.status, tile, draftKey, router, upload, clearAttachments, restoreAttachments]);
 
   const interrupt = () => sendKey(AGENT_KEYS.interrupt);
-  const agentStop = React.useCallback(() => {
-    client?.request('agent.stop', { tileId: tile }).catch((e: unknown) => setError(String(e)));
-  }, [client, tile]);
+  const restoreTakenBack = React.useCallback((taken: TakenBackPrompt) => {
+    const text = takeBackSent(taken.text) ?? taken.text;
+    patchDraft(draftKey, { text });
+    setComposerVersion((current) => current + 1);
+  }, [draftKey, takeBackSent]);
+
+  const agentStop = React.useCallback(async () => {
+    if (!client) return;
+    try {
+      const reply = await client.request<{ takenBack?: TakenBackPrompt | null }>('agent.stop', { tileId: tile, takeBack: true });
+      if (reply.takenBack) restoreTakenBack(reply.takenBack);
+    } catch (e) {
+      setError(String(e));
+    }
+  }, [client, tile, restoreTakenBack]);
   const toggleView = () => setShowChat((current) => !current);
   const openTerminal = () => setShowChat(false);
   const toggleLayout = () => setView((current) => (current === 'text' ? 'grid' : 'text'));
