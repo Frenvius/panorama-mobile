@@ -7,7 +7,8 @@ import { Text, View, Pressable, ScrollView, ActivityIndicator } from 'react-nati
 import { COLORS } from '~/usecase/util/constants';
 import BottomSheet from '~/components/commons/BottomSheet';
 import ScalePress from '~/components/commons/ScalePress';
-import { relativeTimeAgo } from '~/usecase/converter/conversation.converter';
+import TileSearch from '~/components/Tiles/TileSearch';
+import { relativeTimeAgo, matchConversations } from '~/usecase/converter/conversation.converter';
 
 import styles from './styles';
 
@@ -31,10 +32,13 @@ const ConversationSheet = ({
   onRefresh
 }: ConversationSheetProps) => {
   const [now, setNow] = React.useState(() => Date.now());
+  const [query, setQuery] = React.useState('');
+  const shown = React.useMemo(() => matchConversations(entries, query), [entries, query]);
 
   React.useEffect(() => {
     if (!visible) return;
     setNow(Date.now());
+    setQuery('');
   }, [visible]);
 
   const pick = (id: string) => {
@@ -64,8 +68,18 @@ const ConversationSheet = ({
       ) : entries.length === 0 ? (
         <Text style={styles.emptyText}>No past conversations in this folder</Text>
       ) : (
-        <ScrollView style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-          {entries.map((entry) => {
+        <ScrollView
+          style={styles.list}
+          stickyHeaderIndices={[0]}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.search}>
+            <TileSearch query={query} onQueryChange={setQuery} />
+          </View>
+          {shown.length === 0 && <Text style={styles.emptyText}>No conversations match "{query.trim()}"</Text>}
+          {shown.map((entry) => {
             const label = entry.title.trim() || 'Untitled conversation';
             const time = relativeTimeAgo(entry.updatedAt, now);
             const handlePick = () => pick(entry.id);

@@ -44,6 +44,10 @@ export default StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16
   },
+  search: {
+    backgroundColor: COLORS.surface,
+    paddingBottom: 8
+  },
   rowPressed: {
     opacity: 0.7
   },
