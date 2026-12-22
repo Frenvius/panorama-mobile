@@ -8,6 +8,7 @@ import { useHosts } from '~/usecase/context/HostsContext';
 import { useTiles } from '~/usecase/hooks/useTiles';
 import { useTileState } from '~/usecase/hooks/useTileState';
 import { useHostClient } from '~/usecase/hooks/useHostClient';
+import { dismissClosedTilePushes } from '~/usecase/service/pushCleanup';
 
 const AllTilesContext = React.createContext<AllTilesContextValue | null>(null);
 
@@ -18,8 +19,13 @@ interface HostPollerProps {
 
 const HostPoller = ({ hostId, onData }: HostPollerProps) => {
   const { client, status } = useHostClient(hostId);
-  const { tiles } = useTiles(client, status);
+  const { tiles, loaded } = useTiles(client, status);
   const { unreadCount, markAllRead } = useTileState(hostId, tiles);
+  const tileIds = tiles.map((tile) => tile.tileId).join('\n');
+  React.useEffect(() => {
+    if (!loaded) return;
+    dismissClosedTilePushes(hostId, new Set(tileIds.split('\n'))).catch((e: Error) => console.warn(`push cleanup failed: ${e.message}`));
+  }, [hostId, loaded, tileIds]);
   React.useEffect(() => { onData(hostId, tiles, status, unreadCount, markAllRead); }, [hostId, tiles, status, unreadCount, markAllRead, onData]);
   return null;
 };

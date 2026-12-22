@@ -11,12 +11,14 @@ export const useTiles = (client: PanoramaClient | null, status: ConnectionStatus
   const [tiles, setTiles] = React.useState<RemoteTile[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [loaded, setLoaded] = React.useState(false);
 
   const load = React.useCallback(async () => {
     if (!client || status !== ConnectionStatus.Ready) return;
     try {
       const list = await client.request<RemoteTile[]>('tiles.list');
       setError(null);
+      setLoaded(true);
       setTiles(list.filter((tile) => tile.kind === 'terminal' || tile.kind === 'canvas' || tile.kind === 'chat' || tile.alive));
     } catch (e: unknown) {
       setError(String(e));
@@ -34,5 +36,5 @@ export const useTiles = (client: PanoramaClient | null, status: ConnectionStatus
     return () => clearInterval(timer);
   }, [load]);
 
-  return { tiles, error, refreshing, refresh };
+  return { tiles, loaded, error, refreshing, refresh };
 };

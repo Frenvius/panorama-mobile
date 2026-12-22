@@ -1,4 +1,4 @@
-import type { PushOpen, PushTarget, PushPrompt } from '~/domain/interfaces/push.interface';
+import type { PushOpen, PushTile, PushTarget, PushPrompt } from '~/domain/interfaces/push.interface';
 
 const OPEN_ACTION = 'open';
 
@@ -10,6 +10,12 @@ export const toPushTarget = (open: PushOpen | null): PushTarget | null => {
   const tileId = text(open.data.tileId);
   if (!hostKey || !tileId) return null;
   return { id: open.id, hostKey, tileId, title: text(open.data.title), agent: text(open.data.agent) };
+};
+
+export const toPushTile = (id: string, data: Record<string, unknown>): PushTile | null => {
+  const hostKey = text(data.hostKey);
+  const tileId = text(data.tileId);
+  return hostKey && tileId ? { id, hostKey, tileId } : null;
 };
 
 export const toPushPrompt = (open: PushOpen): PushPrompt | null => {

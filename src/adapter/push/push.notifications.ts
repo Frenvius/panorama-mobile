@@ -76,5 +76,11 @@ export const onPushOpen = (listener: (open: PushOpen) => void): (() => void) => 
 
 export const dismissPush = (id: string) => Notifications.dismissNotificationAsync(id);
 
+export const listPresentedPushes = async (): Promise<{ id: string; data: Record<string, unknown> }[]> =>
+  (await Notifications.getPresentedNotificationsAsync()).map((notification) => ({
+    id: notification.request.identifier,
+    data: notification.request.content.data ?? {}
+  }));
+
 export const showNotice = (title: string, body: string) =>
   Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: { channelId: CHANNEL_ID } });

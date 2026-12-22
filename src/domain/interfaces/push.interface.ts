@@ -12,6 +12,12 @@ export interface PushTarget {
   hostKey: string;
 }
 
+export interface PushTile {
+  id: string;
+  tileId: string;
+  hostKey: string;
+}
+
 export interface PushPrompt {
   tileId: string;
   hostKey: string;
