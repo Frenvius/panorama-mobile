@@ -19,6 +19,7 @@ export interface ComposerAttachments {
   effort: string | null;
   uploadProgress: number | null;
   onAddFile: () => void;
+  onChangeModel?: () => void;
   onRemoveFile: (uri: string) => void;
   onRemoveImage: (uri: string) => void;
   onAddImage: (source: ImageSource) => void;
@@ -155,6 +156,7 @@ const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputR
           effort={attachments.effort}
           onCamera={addFromCamera}
           onPhotos={addFromLibrary}
+          onChangeModel={attachments.onChangeModel}
         />
       )}
     </View>

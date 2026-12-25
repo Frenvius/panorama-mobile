@@ -21,6 +21,7 @@ import { ChatImageProvider } from '~/usecase/context/ChatImageContext';
 import AccountChip from '~/components/Chat/AccountChip';
 import Composer from '~/components/Terminal/Composer';
 import StatusDot from '~/components/commons/StatusDot';
+import ModelSheet from '~/components/Chat/ModelSheet';
 import UsageSheet from '~/components/Chat/UsageSheet';
 import ContextRing from '~/components/Chat/ContextRing';
 import TerminalView from '~/components/Terminal/TerminalView';
@@ -73,6 +74,7 @@ const TerminalPage = () => {
   const [view, setView] = React.useState<TermView>(agent ? 'grid' : 'text');
   const [error, setError] = React.useState<string | null>(null);
   const [usageOpen, setUsageOpen] = React.useState(false);
+  const [modelOpen, setModelOpen] = React.useState(false);
   const [commandsOpen, setCommandsOpen] = React.useState(false);
   const [conversationsOpen, setConversationsOpen] = React.useState(false);
   const [backgroundOpen, setBackgroundOpen] = React.useState(false);
@@ -90,6 +92,7 @@ const TerminalPage = () => {
   useForegroundTile(tile);
   const { has: hasCap } = useCaps(host);
   const hasChatImage = hasCap('chat.image');
+  const canChangeModel = hasCap('agent.select') && (isChatTile || agentIsClaude);
   const chatImageLoader = React.useMemo<((ref: string) => Promise<string>) | null>(() => {
     if (!hasChatImage || !client) return null;
     return (ref: string) => fetchChatImage(client, tile, ref);
@@ -232,6 +235,9 @@ const TerminalPage = () => {
   const openGit = () => router.push({ pathname: '/git', params: { host, tile, title } });
   const openFiles = () => router.push({ pathname: '/files', params: { host, tile, title } });
 
+  const openModel = () => setModelOpen(true);
+  const closeModel = () => setModelOpen(false);
+
   const openUsage = () => {
     usage.refresh();
     setUsageOpen(true);
@@ -369,6 +375,7 @@ const TerminalPage = () => {
         onClose={closeUsage}
         onRefresh={usage.refresh}
       />
+      <ModelSheet client={client} tileId={tile} visible={modelOpen} onClose={closeModel} />
       <BackgroundSheet visible={backgroundOpen} items={background} onClose={closeBackground} />
       <ConversationSheet
         visible={conversationsOpen}
@@ -397,6 +404,7 @@ const TerminalPage = () => {
                   model: chat.model,
                   effort: chat.effort,
                   uploadProgress,
+                  onChangeModel: canChangeModel ? openModel : undefined,
                   onAddFile: addFile,
                   onAddImage: addImage,
                   onRemoveFile: removeFile,

@@ -46,7 +46,8 @@
     "probe": "bun scripts/probe.ts",
     "probe:relay": "bun scripts/relay-probe.ts",
     "probe:image": "bun scripts/image-probe.ts",
-    "probe:accounts": "bun scripts/accounts-probe.ts"
+    "probe:accounts": "bun scripts/accounts-probe.ts",
+    "probe:model": "bun scripts/model-probe.ts"
   },
   "private": true
 }

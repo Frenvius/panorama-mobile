@@ -43,6 +43,7 @@ export default StyleSheet.create({
     width: 40
   },
   modelText: {
+    flex: 1,
     gap: 2
   },
   modelName: {

@@ -18,11 +18,12 @@ interface AttachSheetProps {
   onFiles: () => void;
   onCamera: () => void;
   onPhotos: () => void;
+  onChangeModel?: () => void;
 }
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const AttachSheet = ({ visible, model, effort, onClose, onFiles, onCamera, onPhotos }: AttachSheetProps) => {
+const AttachSheet = ({ visible, model, effort, onClose, onFiles, onCamera, onPhotos, onChangeModel }: AttachSheetProps) => {
   const pendingRef = React.useRef<(() => void) | null>(null);
 
   const closeThen = (action: () => void) => {
@@ -39,6 +40,7 @@ const AttachSheet = ({ visible, model, effort, onClose, onFiles, onCamera, onPho
   const pickCamera = () => closeThen(onCamera);
   const pickPhotos = () => closeThen(onPhotos);
   const pickFiles = () => closeThen(onFiles);
+  const changeModel = () => onChangeModel && closeThen(onChangeModel);
 
   const tiles: { icon: IconName; label: string; onPress: () => void }[] = [
     { icon: 'camera', label: 'Camera', onPress: pickCamera },
@@ -59,7 +61,7 @@ const AttachSheet = ({ visible, model, effort, onClose, onFiles, onCamera, onPho
         ))}
       </View>
       {model && (
-        <View style={styles.modelRow}>
+        <ScalePress label="Change model and effort" onPress={changeModel} disabled={!onChangeModel} style={styles.modelRow}>
           <View style={styles.modelIcon}>
             <Feather name="cpu" size={18} color={COLORS.text} />
           </View>
@@ -67,7 +69,8 @@ const AttachSheet = ({ visible, model, effort, onClose, onFiles, onCamera, onPho
             <Text style={styles.modelName}>{model}</Text>
             {effort && <Text style={styles.modelEffort}>{`${capitalize(effort)} effort`}</Text>}
           </View>
-        </View>
+          {onChangeModel && <Feather name="chevron-right" size={18} color={COLORS.dim} />}
+        </ScalePress>
       )}
     </BottomSheet>
   );
