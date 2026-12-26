@@ -59,13 +59,14 @@ const TerminalPage = () => {
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardInset();
   const [composerVersion, setComposerVersion] = React.useState(0);
-  const { host, tile, title, agent, kind = 'terminal', prompt: initialPrompt } = useLocalSearchParams<TerminalParams>();
+  const { host, tile, title, agent: openedAgent, kind = 'terminal', prompt: initialPrompt } = useLocalSearchParams<TerminalParams>();
   const draftKey = `${host}:${tile}`;
   const { client, status } = useHostClient(host);
   const { tiles } = useTiles(client, status);
   const currentTile = tiles.find((item) => item.tileId === tile);
   const tileKind = currentTile?.kind ?? kind;
   const isChatTile = tileKind === 'chat';
+  const agent = (isChatTile && currentTile?.agent) || openedAgent;
   const chatAvailable = isChatTile || isChatAgent(agent);
   const interactive = tileKind === 'terminal';
   const hasWorkspace = interactive || isChatTile;

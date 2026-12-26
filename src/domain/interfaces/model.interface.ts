@@ -6,10 +6,17 @@ export interface ModelOption {
   defaultEffort?: string | null;
 }
 
-export interface ModelOptions {
+export interface ModelProvider {
+  label: string;
+  provider: string;
   models: ModelOption[];
-  model: string | null;
-  effort: string | null;
 }
 
-export type ModelSelection = { model: string } | { effort: string };
+export interface ModelOptions {
+  provider: string;
+  model: string | null;
+  effort: string | null;
+  providers: ModelProvider[];
+}
+
+export type ModelSelection = { provider: string; model: string } | { effort: string };

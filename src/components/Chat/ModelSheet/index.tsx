@@ -25,29 +25,53 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const ModelSheet = ({ client, tileId, visible, onClose }: ModelSheetProps) => {
   const [showOlder, setShowOlder] = React.useState(false);
-  const { load, error, model, models, effort, efforts, select } = useModelOptions(client, tileId);
+  const [browsed, setBrowsed] = React.useState<string | null>(null);
+  const { load, error, options, effort, efforts, select } = useModelOptions(client, tileId);
 
   React.useEffect(() => {
     if (!visible) return;
     setShowOlder(false);
+    setBrowsed(null);
     void load();
   }, [visible, load]);
 
-  const isShown = (entry: ModelOption) => showOlder || entry.section !== 'more' || entry.id === model;
-  const shown = models?.filter(isShown) ?? [];
-  const hasOlder = shown.length < (models?.length ?? 0);
+  const providers = options?.providers ?? [];
+  const provider = browsed ?? options?.provider ?? '';
+  const isCurrent = provider === options?.provider;
+  const entry = providers.find((item) => item.provider === provider);
+  const models = entry?.models ?? [];
+  const model = isCurrent ? options?.model : null;
+  const isShown = (item: ModelOption) => showOlder || item.section !== 'more' || item.id === model;
+  const shown = models.filter(isShown);
+  const hasOlder = shown.length < models.length;
   const revealOlder = () => setShowOlder(true);
+  const browse = (id: string) => {
+    setBrowsed(id);
+    setShowOlder(false);
+  };
 
   return (
-    <BottomSheet visible={visible} title="Model and effort" onClose={onClose}>
+    <BottomSheet visible={visible} title="Model" onClose={onClose}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.hint}>Changes apply from your next message.</Text>
+        <Text style={styles.hint}>
+          {isCurrent || !entry ? 'Changes apply from your next message.' : `Pick a model to continue this conversation with ${entry.label}.`}
+        </Text>
         {error && <Text style={styles.error}>{error}</Text>}
-        {!models && !error && <ActivityIndicator color={COLORS.dim} />}
-        {efforts.length > 0 && (
+        {!options && !error && <ActivityIndicator color={COLORS.dim} />}
+        {providers.length > 1 && (
+          <View style={styles.section}>
+            <SectionLabel label="Provider" />
+            <View style={styles.chips}>
+              {providers.map((item) => (
+                <Chip key={item.provider} label={item.label} selected={item.provider === provider} onPress={() => browse(item.provider)} />
+              ))}
+            </View>
+          </View>
+        )}
+        {isCurrent && efforts.length > 0 && (
           <View style={styles.section}>
             <SectionLabel label="Effort" />
-            <View style={styles.efforts}>
+            <View style={styles.chips}>
               {efforts.map((level) => (
                 <Chip key={level} label={capitalize(level)} selected={level === effort} onPress={() => void select({ effort: level })} />
               ))}
@@ -58,16 +82,16 @@ const ModelSheet = ({ client, tileId, visible, onClose }: ModelSheetProps) => {
           <View style={styles.section}>
             <SectionLabel label="Model" />
             <ListGroup>
-              {shown.map((entry, index) => (
+              {shown.map((item, index) => (
                 <ListRow
-                  key={entry.id}
+                  key={item.id}
                   last={!hasOlder && index === shown.length - 1}
-                  onPress={() => void select({ model: entry.id })}
+                  onPress={() => void select({ provider, model: item.id })}
                 >
                   <View style={styles.modelLabel}>
-                    <ListRowLabel>{entry.label}</ListRowLabel>
+                    <ListRowLabel>{item.label}</ListRowLabel>
                   </View>
-                  {entry.id === model && <Feather name="check" size={18} color={COLORS.accent} accessibilityLabel="Selected" />}
+                  {item.id === model && <Feather name="check" size={18} color={COLORS.accent} accessibilityLabel="Selected" />}
                 </ListRow>
               ))}
               {hasOlder && (

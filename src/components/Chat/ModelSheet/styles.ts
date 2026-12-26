@@ -10,7 +10,7 @@ export default StyleSheet.create({
   section: {
     gap: 8
   },
-  efforts: {
+  chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8

@@ -34,10 +34,11 @@ export const useModelOptions = (client: PanoramaClient | null, tileId: string) =
     }
   };
 
-  const current = options?.models.find((entry) => entry.id === options.model) ?? null;
+  const models = options?.providers.find((entry) => entry.provider === options.provider)?.models ?? [];
+  const current = models.find((entry) => entry.id === options?.model) ?? null;
   const efforts = current?.efforts ?? [];
   const supported = options?.effort && efforts.includes(options.effort);
   const effort = supported ? options.effort : (current?.defaultEffort ?? null);
 
-  return { load, error, select, effort, efforts, model: options?.model ?? null, models: options?.models ?? null };
+  return { load, error, select, effort, efforts, options };
 };

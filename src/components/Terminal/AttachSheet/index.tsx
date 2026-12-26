@@ -60,13 +60,13 @@ const AttachSheet = ({ visible, model, effort, onClose, onFiles, onCamera, onPho
           </View>
         ))}
       </View>
-      {model && (
-        <ScalePress label="Change model and effort" onPress={changeModel} disabled={!onChangeModel} style={styles.modelRow}>
+      {(model || onChangeModel) && (
+        <ScalePress label="Change provider, model and effort" onPress={changeModel} disabled={!onChangeModel} style={styles.modelRow}>
           <View style={styles.modelIcon}>
             <Feather name="cpu" size={18} color={COLORS.text} />
           </View>
           <View style={styles.modelText}>
-            <Text style={styles.modelName}>{model}</Text>
+            <Text style={styles.modelName}>{model ?? 'Default model'}</Text>
             {effort && <Text style={styles.modelEffort}>{`${capitalize(effort)} effort`}</Text>}
           </View>
           {onChangeModel && <Feather name="chevron-right" size={18} color={COLORS.dim} />}

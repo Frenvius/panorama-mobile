@@ -66,6 +66,18 @@ const main = async () => {
     const badEffort = await call('agent.select', { tileId, effort: 'nope' });
     check('unknown values are refused', !badModel.ok && !badEffort.ok, `${badModel.err} / ${badEffort.err}`);
 
+    const other = options.r.providers.find((p: Json) => p.provider !== options.r.provider);
+    if (other) {
+      const switched = await call('agent.select', { tileId, provider: other.provider, model: other.models[0].id });
+      const pending = await call('agent.models', { tileId });
+      check('another provider can be picked', switched.ok && pending.r.provider === other.provider, `${pending.r.provider} ${pending.r.model}`);
+      const told = ui.events.findLast((e) => e.t === 'tile.selection' && e.tileId === tileId);
+      check('the desktop is told the provider', told?.chatSelection.provider === other.provider);
+      await call('agent.select', { tileId, provider: options.r.provider, model: target.id, effort: first });
+      const back = await call('agent.models', { tileId });
+      check('the pick can be undone', back.r.provider === options.r.provider && back.r.model === target.id, `${back.r.provider} ${back.r.model}`);
+    }
+
     if (process.env.PROBE_SEND) {
       await call('agent.send', { tileId, text: 'Reply with only the word pong.' });
       const reply = await waitForReply(conn, tileId);
