@@ -124,6 +124,13 @@ export interface TakenBackPrompt {
   images: number;
 }
 
+export type RewindRestore = 'files' | 'conversation' | 'both';
+
+export interface SentMessage {
+  id: string;
+  text: string;
+}
+
 export type ToolState = 'running' | 'ok' | 'error';
 
 export interface ToolEntry {

@@ -1,6 +1,6 @@
 import type { ListRenderItem, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import type { AgentChatState } from '~/usecase/hooks/useAgentChat';
-import type { ChatRow, PromptAnswer } from '~/domain/interfaces/chat.interface';
+import type { ChatRow, SentMessage, PromptAnswer, RewindRestore } from '~/domain/interfaces/chat.interface';
 
 import React from 'react';
 import { View, Text, FlatList, Pressable, ActivityIndicator } from 'react-native';
@@ -14,8 +14,11 @@ import PromptCard from '~/components/Chat/PromptCard';
 import ImageStrip from '~/components/Chat/ImageStrip';
 import ChatNotice from '~/components/Chat/ChatNotice';
 import ChatMessage from '~/components/Chat/ChatMessage';
+import MessageMenu from '~/components/Chat/MessageMenu';
+import RewindSheet from '~/components/Chat/RewindSheet';
 import QueuedMessages from '~/components/Chat/QueuedMessages';
 import { COLORS, agentLabel } from '~/usecase/util/constants';
+import { useMessageMenu } from '~/usecase/hooks/useMessageMenu';
 import { useChatFeedback } from '~/usecase/hooks/useChatFeedback';
 import { groupToolRuns } from '~/usecase/converter/toolGroup.converter';
 
@@ -25,27 +28,44 @@ interface AgentChatProps {
   chat: AgentChatState;
   agent?: string | null;
   onOpenTerminal?: () => void;
+  onRewind?: (messageId: string, restore: RewindRestore) => void;
 }
-
-const renderEntry: ListRenderItem<ChatRow> = ({ item }) => {
-  if (item.kind === 'toolGroup') return <ToolGroup group={item} />;
-  if (item.kind === 'tool') return <ToolLine tool={item} />;
-  if (item.kind === 'notice') return <ChatNotice text={item.text} />;
-  if (item.kind === 'image') return <ImageStrip refs={item.refs} fromUser />;
-  return <ChatMessage text={item.text} fromUser={item.kind === 'user'} files={item.files} />;
-};
 
 const entryKey = (entry: ChatRow) => entry.id;
 
 const PIN_THRESHOLD = 24;
 const KEEP_READING_POSITION = { minIndexForVisible: 0, autoscrollToTopThreshold: PIN_THRESHOLD };
 
-const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
+const AgentChat = ({ chat, agent, onRewind, onOpenTerminal }: AgentChatProps) => {
   const { entries, live, status, prompt, error, loaded, busy, compacting, hook, answer, queue } = chat;
   const listRef = React.useRef<FlatList<ChatRow>>(null);
   const [following, setFollowing] = React.useState(true);
   const newestFirst = React.useMemo(() => groupToolRuns(entries).reverse(), [entries]);
   const unseen = useChatFeedback({ lastEntryId: entries.at(-1)?.id, busy, status, following });
+
+  const { menu, openMenu, closeMenu, containerRef } = useMessageMenu();
+  const [rewindTarget, setRewindTarget] = React.useState<SentMessage | null>(null);
+  const canRewind = Boolean(onRewind) && !busy && status !== 'waiting';
+
+  const renderEntry = React.useCallback<ListRenderItem<ChatRow>>(({ item }) => {
+    if (item.kind === 'toolGroup') return <ToolGroup group={item} />;
+    if (item.kind === 'tool') return <ToolLine tool={item} />;
+    if (item.kind === 'notice') return <ChatNotice text={item.text} />;
+    if (item.kind === 'image') return <ImageStrip refs={item.refs} fromUser />;
+    return <ChatMessage id={item.id} text={item.text} fromUser={item.kind === 'user'} files={item.files} onOpenMenu={openMenu} />;
+  }, [openMenu]);
+
+  const askRewind = () => {
+    if (menu) setRewindTarget(menu.message);
+    closeMenu();
+  };
+
+  const closeRewind = () => setRewindTarget(null);
+
+  const pickRewind = (restore: RewindRestore) => {
+    if (rewindTarget) onRewind?.(rewindTarget.id, restore);
+    closeRewind();
+  };
 
   const trackPin = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setFollowing(e.nativeEvent.contentOffset.y <= PIN_THRESHOLD);
@@ -109,13 +129,14 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
   );
 
   return (
-    <View style={styles.chat}>
+    <View ref={containerRef} collapsable={false} onLayout={closeMenu} style={styles.chat}>
       <FlatList
         inverted
         ref={listRef}
         data={newestFirst}
         keyExtractor={entryKey}
         renderItem={renderEntry}
+        onTouchStart={closeMenu}
         onScrollEndDrag={trackPin}
         onMomentumScrollEnd={trackPin}
         ListHeaderComponent={renderFooter()}
@@ -128,6 +149,8 @@ const AgentChat = ({ chat, agent, onOpenTerminal }: AgentChatProps) => {
         <LatestPill agent={agent} busy={busy} waiting={status === 'waiting'} onPress={jumpToLatest} />
       )}
       {error && <Text style={pageStyles.error}>{error}</Text>}
+      {menu && <MessageMenu key={menu.message.id} menu={menu} onClose={closeMenu} onRewind={canRewind ? askRewind : undefined} />}
+      <RewindSheet visible={rewindTarget !== null} onPick={pickRewind} onClose={closeRewind} />
     </View>
   );
 };

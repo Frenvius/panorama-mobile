@@ -1,4 +1,4 @@
-import type { SentFile, TakenBackPrompt } from '~/domain/interfaces/chat.interface';
+import type { SentFile, RewindRestore, TakenBackPrompt } from '~/domain/interfaces/chat.interface';
 import type { TileKind } from '~/domain/interfaces/tile.interface';
 import type { TermView } from '~/domain/interfaces/frame.interface';
 
@@ -48,6 +48,8 @@ import { readText } from '~/adapter/clipboard';
 import { encodeTerminalKey } from '~/usecase/util/encodeTerminalKey';
 
 import styles from './styles';
+
+const REWIND_TIMEOUT_MS = 60000;
 
 type TerminalParams = { host: string; tile: string; title: string; agent: string; kind?: TileKind; prompt?: string };
 
@@ -229,6 +231,25 @@ const TerminalPage = () => {
       setError(String(e));
     }
   }, [client, tile, restoreTakenBack]);
+
+  const rewind = async (messageId: string, restore: RewindRestore) => {
+    if (!client) return;
+    const isLatest = chat.entries.findLast((entry) => entry.kind === 'user')?.id === messageId;
+    try {
+      const prompt = await client.request<TakenBackPrompt>('agent.rewind', { tileId: tile, itemId: messageId, restore }, REWIND_TIMEOUT_MS);
+      setError(null);
+      if (restore === 'files') return;
+      if (isLatest) {
+        restoreTakenBack(prompt);
+        return;
+      }
+      patchDraft(draftKey, { text: prompt.text });
+      setComposerVersion((current) => current + 1);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   const toggleView = () => setShowChat((current) => !current);
   const openTerminal = () => setShowChat(false);
   const toggleLayout = () => setView((current) => (current === 'text' ? 'grid' : 'text'));
@@ -355,7 +376,12 @@ const TerminalPage = () => {
       {showChat ? (
         <ChatFileProvider opener={chatFileOpener}>
           <ChatImageProvider loader={chatImageLoader}>
-            <AgentChat chat={chat} agent={agent} onOpenTerminal={isChatTile ? undefined : openTerminal} />
+            <AgentChat
+              chat={chat}
+              agent={agent}
+              onRewind={isChatTile && hasCap('agent.rewind') ? rewind : undefined}
+              onOpenTerminal={isChatTile ? undefined : openTerminal}
+            />
           </ChatImageProvider>
         </ChatFileProvider>
       ) : (
