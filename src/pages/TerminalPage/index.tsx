@@ -95,6 +95,8 @@ const TerminalPage = () => {
   useForegroundTile(tile);
   const { has: hasCap } = useCaps(host);
   const hasChatImage = hasCap('chat.image');
+  const sharesDraft = isChatTile && hasCap('chat.setDraft');
+  const draftLink = React.useMemo(() => (sharesDraft && client ? { client, tileId: tile } : null), [sharesDraft, client, tile]);
   const canChangeModel = hasCap('agent.select') && (isChatTile || agentIsClaude);
   const chatImageLoader = React.useMemo<((ref: string) => Promise<string>) | null>(() => {
     if (!hasChatImage || !client) return null;
@@ -419,6 +421,7 @@ const TerminalPage = () => {
           key={`${draftKey}:${composerVersion}`}
           inputRef={inputRef}
           draftKey={draftKey}
+          draftLink={draftLink}
           onModifiedInput={sendModifiedInput}
           onSubmit={submit}
           onStop={isChatTile ? (chat.busy && hasCap('agent.stop') ? agentStop : undefined) : (chat.busy ? interrupt : undefined)}

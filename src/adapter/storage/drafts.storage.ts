@@ -8,6 +8,7 @@ export interface StoredImage {
 }
 
 export interface StoredDraft {
+  at?: number;
   text: string;
   files: PickedFile[];
   images: StoredImage[];
@@ -23,6 +24,7 @@ const toDraft = (value: unknown): StoredDraft | null => {
   if (!value || typeof value !== 'object') return null;
   const draft = value as Partial<StoredDraft>;
   return {
+    at: typeof draft.at === 'number' ? draft.at : undefined,
     text: typeof draft.text === 'string' ? draft.text : '',
     files: Array.isArray(draft.files) ? draft.files : [],
     images: Array.isArray(draft.images) ? draft.images : []

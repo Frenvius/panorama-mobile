@@ -19,7 +19,9 @@ export const getDraft = (key: string): StoredDraft => loadDrafts()[key] ?? EMPTY
 
 export const patchDraft = (key: string, patch: Partial<StoredDraft>) => {
   const current = loadDrafts();
-  const next = { ...getDraft(key), ...patch };
+  const previous = getDraft(key);
+  const next = { ...previous, ...patch };
+  if (patch.text !== undefined && patch.at === undefined) next.at = Math.max(Date.now(), (previous.at ?? 0) + 1);
   if (isEmpty(next)) delete current[key];
   else current[key] = next;
   if (saveTimer) clearTimeout(saveTimer);

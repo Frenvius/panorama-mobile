@@ -1,3 +1,4 @@
+import type { DraftLink } from '~/usecase/hooks/useDraft';
 import type { ImageSource, PickedFile, PickedImage } from '~/domain/interfaces/attachment.interface';
 
 import React from 'react';
@@ -28,6 +29,7 @@ export interface ComposerAttachments {
 interface ComposerProps {
   placeholder: string;
   draftKey?: string;
+  draftLink?: DraftLink | null;
   onStop?: () => void;
   inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
   onModifiedInput?: (text: string) => boolean;
@@ -45,8 +47,8 @@ const useTween = (target: number) => {
   return value;
 };
 
-const Composer = ({ placeholder, draftKey, attachments, onStop, onSubmit, inputRef, onModifiedInput }: ComposerProps) => {
-  const [text, setText] = useDraft(draftKey);
+const Composer = ({ placeholder, draftKey, draftLink, attachments, onStop, onSubmit, inputRef, onModifiedInput }: ComposerProps) => {
+  const [text, setText] = useDraft(draftKey, draftLink);
   const [sending, setSending] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
 

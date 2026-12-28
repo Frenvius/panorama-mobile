@@ -45,6 +45,11 @@ export interface ChatWatcher {
   onHistory: (history: ChatHistory) => void;
 }
 
+export interface SharedDraft {
+  at: number;
+  text: string;
+}
+
 interface ChatWatch {
   watcher: ChatWatcher;
   cursor: { sessionId?: string; offset?: number };
@@ -249,6 +254,7 @@ export class PanoramaClient {
   private readonly capsListeners = new Set<() => void>();
   private readonly termWatches = new Map<string, TermWatch>();
   private readonly chatWatches = new Map<string, ChatWatch>();
+  private readonly draftWatches = new Map<string, (draft: SharedDraft) => void>();
   private readonly sessionWaiters = new Set<SessionWaiter>();
   private readonly addressListeners = new Set<(addresses: string[]) => void>();
 
@@ -428,6 +434,13 @@ export class PanoramaClient {
     };
   }
 
+  watchDraft(tileId: string, onDraft: (draft: SharedDraft) => void): () => void {
+    this.draftWatches.set(tileId, onDraft);
+    return () => {
+      if (this.draftWatches.get(tileId) === onDraft) this.draftWatches.delete(tileId);
+    };
+  }
+
   private subscribeChat(tileId: string, watch: ChatWatch) {
     this.request<ChatHistory>('chat.subscribe', { tileId, ...watch.cursor })
       .then((history) => this.deliverChat(tileId, history))
@@ -571,6 +584,10 @@ export class PanoramaClient {
     }
     if (msg?.t === 'evt' && msg.e === 'live') {
       this.chatWatches.get(String(msg.tileId))?.watcher.onLive(msg.r as LiveState);
+      return;
+    }
+    if (msg?.t === 'evt' && msg.e === 'draft') {
+      this.draftWatches.get(String(msg.tileId))?.(msg.r as SharedDraft);
       return;
     }
     if (msg?.t !== 'res') return;

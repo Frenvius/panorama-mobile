@@ -48,7 +48,8 @@
     "probe:image": "bun scripts/image-probe.ts",
     "probe:accounts": "bun scripts/accounts-probe.ts",
     "probe:model": "bun scripts/model-probe.ts",
-    "probe:rewind": "bun scripts/rewind-probe.ts"
+    "probe:rewind": "bun scripts/rewind-probe.ts",
+    "probe:draft": "bun scripts/draft-probe.ts"
   },
   "private": true
 }
