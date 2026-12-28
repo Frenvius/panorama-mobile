@@ -3,7 +3,7 @@
     "name": "Panorama",
     "slug": "panorama-mobile",
     "scheme": "panorama-mobile",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
